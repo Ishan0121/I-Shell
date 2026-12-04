@@ -22,7 +22,8 @@ PanelWindow {
     readonly property real hudOpacity: Math.max(0, Math.min(1, Config.hud.opacity ?? 1))
 
     // ── Visibility ──────────────────────────────────────────────────────
-    readonly property var monitor: Compositor.monitors.find(m => m.name === (root.screen?.name ?? "")) ?? null
+    property ShellScreen targetScreen: null
+    readonly property var monitor: Compositor.monitors.find(m => m.name === ((targetScreen ?? root.screen)?.name ?? "")) ?? null
     readonly property bool focusedMonitor: monitor?.focused ?? false
     readonly property bool fullscreen: monitor?.activeWorkspace?.hasFullscreen ?? false
     property bool hasWindows: true                // refreshed via Qt.callLater (no binding loops)
@@ -165,9 +166,14 @@ PanelWindow {
         function onWorkspacesChanged() { Qt.callLater(root.refreshOccupancy); }
     }
 
+    MonitorWorkspace {
+        id: onScreen
+
+        monitor: root.monitor
+    }
+
     Connections {
-        target: root.monitor
-        ignoreUnknownSignals: true
+        target: onScreen
         function onWorkspaceChanged() { Qt.callLater(root.refreshOccupancy); }
     }
 

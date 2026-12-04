@@ -11,7 +11,8 @@ import "../../ui"
 PanelWindow {
     id: root
 
-    readonly property var monitor: Compositor.monitors.find(m => m.name === (root.screen?.name ?? "")) ?? null
+    property ShellScreen targetScreen: null
+    readonly property var monitor: Compositor.monitors.find(m => m.name === ((targetScreen ?? root.screen)?.name ?? "")) ?? null
     readonly property bool isActiveDisplay: root.monitor?.focused ?? false
     readonly property bool hasFullscreen: onScreen.workspace?.hasFullscreen ?? false
     property bool hasWindows: false

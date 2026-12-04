@@ -11,8 +11,10 @@ Scope {
     Loader {
         source: (Config.hud.style || "minimal") === "gauge" ? "CornerHudGauge.qml" : "CornerHudMinimal.qml"
         onLoaded: {
-            if (item)
+            if (item) {
+                item.targetScreen = root.screen;
                 item.screen = root.screen;
+            }
         }
     }
 }
