@@ -21,8 +21,8 @@ ColumnLayout {
 
         Rectangle {
             visible: Theme.labelMarker
-            width: 5
-            height: 5
+            implicitWidth: 5
+            implicitHeight: 5
             color: Theme.labelColor
         }
 
@@ -48,7 +48,7 @@ ColumnLayout {
     Rectangle {
         visible: Theme.labelRuled
         Layout.fillWidth: true
-        height: Theme.labelRuleWidth
+        implicitHeight: Theme.labelRuleWidth
         color: Theme.labelRuleColor
     }
 }

@@ -48,6 +48,16 @@ Item {
 
             Level {
                 width: parent.width
+                title: "SCREEN OFF (DPMS) · 0 = OFF"
+                zh: "螢幕關閉"
+                readout: Config.lock.dpmsTimeout > 0 ? `${Math.round(Config.lock.dpmsTimeout / 60)} MIN` : "OFF"
+                segments: 15
+                value: Math.max(0, Math.min(1, Config.lock.dpmsTimeout / 900))
+                onPicked: v => Config.setValue("lock", "dpmsTimeout", Math.round((v * 900) / 60) * 60)
+            }
+
+            Level {
+                width: parent.width
                 title: "AUTO-SUSPEND · 0 = OFF"
                 zh: "自動睡眠"
                 readout: Config.lock.suspendTimeout > 0 ? `${Math.round(Config.lock.suspendTimeout / 60)} MIN` : "OFF"

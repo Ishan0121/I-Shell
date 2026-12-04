@@ -223,6 +223,31 @@ Variants {
                 spacing: 6
 
                 Chip {
+                    visible: NightLight.available
+                    icon: NightLight.enabled ? "nightlight" : "light_mode"
+                    text: NightLight.enabled ? `${NightLight.currentTemp}K` : "Night"
+                    checked: NightLight.enabled
+                    onClicked: NightLight.toggle()
+                }
+                Chip {
+                    icon: Idle.keepAwake ? "coffee" : "bedtime_off"
+                    text: "Awake"
+                    checked: Idle.keepAwake
+                    onClicked: Idle.toggle()
+                }
+                Chip {
+                    icon: Notifs.dnd ? "do_not_disturb_on" : "do_not_disturb_off"
+                    text: "DND"
+                    checked: Notifs.dnd
+                    onClicked: ShellState.toggle("dnd")
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Chip {
                     icon: "dashboard"
                     text: "Dashboard"
                     onClicked: {

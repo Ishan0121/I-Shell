@@ -74,6 +74,20 @@ Singleton {
     }
 
     IdleMonitor {
+        id: dpmsMonitor
+
+        enabled: Config.lock.dpmsTimeout > 0
+        timeout: Math.max(10, Config.lock.dpmsTimeout)
+        respectInhibitors: true
+        onIsIdleChanged: {
+            if (isIdle && !root.inhibited)
+                Compositor.dpms(false);
+            else if (!isIdle)
+                Compositor.dpms(true);
+        }
+    }
+
+    IdleMonitor {
         id: lockMonitor
 
         enabled: Config.lock.autoLock && Config.lock.lockTimeout > 0

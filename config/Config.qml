@@ -365,6 +365,7 @@ Singleton {
                 property string pam: "login"     // PAM service that authenticates the lock
                 property string pamDir: ""       // empty: /etc/pam.d
                 property bool autoLock: true     // auto-lock screen when idle
+                property int dpmsTimeout: 180    // seconds until display power-off (0 = disabled)
                 property int lockTimeout: 300    // seconds until auto-lock (default 5 min)
                 property int suspendTimeout: 900 // seconds until auto-suspend (0 = disabled)
                 property bool lockBeforeSuspend: true

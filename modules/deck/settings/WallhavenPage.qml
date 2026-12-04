@@ -15,6 +15,7 @@ Item {
     property bool pendingNsfw: false
     property bool revealKey: false
     property string keyPromptMsg: ""
+    property bool showFavorites: false
 
     function submitApiKey(): void {
         const trimmed = keyInput.text.trim();
@@ -119,15 +120,25 @@ Item {
             Btn {
                 text: "SEARCH"
                 icon: "search"
-                onClicked: Wallhaven.search(qInput.text, 1)
+                onClicked: {
+                    root.showFavorites = false;
+                    Wallhaven.search(qInput.text, 1);
+                }
             }
             Btn {
                 text: "RESET"
                 icon: "restart_alt"
                 onClicked: {
+                    root.showFavorites = false;
                     qInput.text = "";
                     Wallhaven.resetFilters();
                 }
+            }
+            Btn {
+                text: `SAVED (${Wallhaven.favorites.length})`
+                icon: "favorite"
+                picked: root.showFavorites
+                onClicked: root.showFavorites = !root.showFavorites
             }
         }
 
@@ -541,9 +552,34 @@ Item {
         // Results Grid
         Sub {
             width: parent.width
-            en: "RESULTS"
-            zh: "搜尋結果"
-            extra: Wallhaven.loading ? "LOADING..." : `${Wallhaven.results.length} SHOWN · CLICK TO APPLY${Wallhaven.targetScreen ? " (" + Wallhaven.targetScreen + ")" : ""}`
+            en: root.showFavorites ? "SAVED FAVORITES" : "RESULTS"
+            zh: root.showFavorites ? "已收藏桌布" : "搜尋結果"
+            extra: root.showFavorites
+                ? `${Wallhaven.favorites.length} SAVED · CLICK TO APPLY${Wallhaven.targetScreen ? " (" + Wallhaven.targetScreen + ")" : ""}`
+                : (Wallhaven.loading ? "LOADING..." : `${Wallhaven.results.length} SHOWN · PAGE ${Wallhaven.page}/${Wallhaven.lastPage}${Wallhaven.targetScreen ? " (" + Wallhaven.targetScreen + ")" : ""}`)
+        }
+
+        Row {
+            visible: !root.showFavorites && Wallhaven.results.length > 0 && Wallhaven.lastPage > 1
+            topPadding: 10
+            spacing: 8
+
+            Btn {
+                text: "PREV"
+                icon: "chevron_left"
+                enabled: !Wallhaven.loading && Wallhaven.page > 1
+                onClicked: Wallhaven.prevPage()
+            }
+            Lbl {
+                anchors.verticalCenter: parent.verticalCenter
+                text: `PAGE ${Wallhaven.page} / ${Wallhaven.lastPage}`
+            }
+            Btn {
+                text: "NEXT"
+                icon: "chevron_right"
+                enabled: !Wallhaven.loading && Wallhaven.page < Wallhaven.lastPage
+                onClicked: Wallhaven.nextPage()
+            }
         }
 
         Flow {
@@ -621,7 +657,7 @@ Item {
 
         // Loading / Empty state
         Rectangle {
-            visible: Wallhaven.error === "" && Wallhaven.results.length === 0
+            visible: root.showFavorites ? Wallhaven.favorites.length === 0 : (Wallhaven.error === "" && Wallhaven.results.length === 0)
             width: parent.width
             height: 80
             color: Tokens.surface2
@@ -630,20 +666,22 @@ Item {
 
             Lbl {
                 anchors.centerIn: parent
-                text: Wallhaven.loading ? "SEARCHING WALLHAVEN..." : "NO WALLPAPERS MATCH CURRENT FILTERS"
+                text: root.showFavorites
+                    ? "NO SAVED WALLHAVEN FAVORITES YET"
+                    : (Wallhaven.loading ? "SEARCHING WALLHAVEN..." : "NO WALLPAPERS MATCH CURRENT FILTERS")
                 color: Tokens.mute
                 size: 10
             }
         }
 
         Flow {
-            visible: Wallhaven.results.length > 0
+            visible: root.showFavorites ? Wallhaven.favorites.length > 0 : Wallhaven.results.length > 0
             topPadding: 14
             width: parent.width
             spacing: 10
 
             Repeater {
-                model: Wallhaven.results
+                model: root.showFavorites ? Wallhaven.favorites : Wallhaven.results
 
                 Rectangle {
                     id: whCard
@@ -687,28 +725,53 @@ Item {
                         }
                     }
 
-                    // Open in browser button on hover
-                    Rectangle {
-                        visible: whHov.hovered
+                    // Favorite & Open in browser buttons on top-left
+                    Row {
                         z: 2
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.margins: 6
-                        width: 24
-                        height: 24
-                        color: Tokens.alpha(Tokens.bg, 0.85)
-                        border.width: 1
-                        border.color: Tokens.line2
+                        spacing: 4
 
-                        Icon {
-                            anchors.centerIn: parent
-                            text: "open_in_new"
-                            font.pixelSize: 13
-                            color: Tokens.fg
+                        Rectangle {
+                            readonly property bool fav: Wallhaven.isFavorite(whCard.modelData.id)
+                            visible: fav || whHov.hovered
+                            width: 24
+                            height: 24
+                            color: Tokens.alpha(Tokens.bg, 0.85)
+                            border.width: 1
+                            border.color: fav ? Tokens.accent : Tokens.line2
+
+                            Icon {
+                                anchors.centerIn: parent
+                                text: parent.fav ? "favorite" : "favorite_border"
+                                font.pixelSize: 13
+                                color: parent.fav ? Tokens.accent : Tokens.fg
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: Wallhaven.toggleFavorite(whCard.modelData)
+                            }
                         }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: Wallhaven.openInBrowser(whCard.modelData)
+
+                        Rectangle {
+                            visible: whHov.hovered
+                            width: 24
+                            height: 24
+                            color: Tokens.alpha(Tokens.bg, 0.85)
+                            border.width: 1
+                            border.color: Tokens.line2
+
+                            Icon {
+                                anchors.centerIn: parent
+                                text: "open_in_new"
+                                font.pixelSize: 13
+                                color: Tokens.fg
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: Wallhaven.openInBrowser(whCard.modelData)
+                            }
                         }
                     }
 
@@ -741,7 +804,7 @@ Item {
         }
 
         Row {
-            visible: Wallhaven.results.length > 0 && Wallhaven.lastPage > 1
+            visible: !root.showFavorites && Wallhaven.results.length > 0 && Wallhaven.lastPage > 1
             topPadding: 14
             spacing: 8
 

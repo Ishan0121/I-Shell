@@ -11,8 +11,10 @@ Singleton {
 
     readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/i-shell`
     readonly property string keyPath: `${stateDir}/wallhaven.key`
+    readonly property string favPath: `${stateDir}/wallhaven-favs.json`
 
     property var results: []
+    property list<var> favorites: []
     property bool loading: false
     property string downloadingId: ""
     property string targetScreen: ""
@@ -44,6 +46,37 @@ Singleton {
 
     signal searchSucceeded()
     signal authRequired(string message)
+
+    function isFavorite(id: string): bool {
+        return favorites.some(f => f && f.id === id);
+    }
+
+    function toggleFavorite(item): void {
+        if (!item || !item.id)
+            return;
+        const cur = Array.from(favorites);
+        const idx = cur.findIndex(f => f && f.id === item.id);
+        if (idx >= 0) {
+            cur.splice(idx, 1);
+        } else {
+            cur.unshift({
+                id: item.id,
+                thumb: item.thumb ?? "",
+                url: item.url ?? "",
+                shortUrl: item.shortUrl ?? `https://wallhaven.cc/w/${item.id}`,
+                resolution: item.resolution ?? "",
+                category: item.category ?? "",
+                purity: item.purity ?? "sfw",
+                fileSize: item.fileSize ?? 0
+            });
+        }
+        favorites = cur;
+        Quickshell.execDetached([
+            "sh", "-c",
+            'mkdir -p "$1" && printf "%s" "$2" > "$3"',
+            "_", stateDir, JSON.stringify(cur), favPath
+        ]);
+    }
 
     function setApiKey(key: string): void {
         const trimmed = String(key ?? "").trim();
@@ -176,26 +209,13 @@ Singleton {
 
         const xhr = new XMLHttpRequest();
         _activeXhr = xhr;
+        reqTimer.restart();
         const url = `https://wallhaven.cc/api/v1/search?${params.join("&")}`;
         xhr.open("GET", url);
-        xhr.timeout = 15000;
-        xhr.ontimeout = () => {
-            if (seq !== _reqSeq)
-                return;
-            _activeXhr = null;
-            loading = false;
-            error = "REQUEST TIMED OUT";
-        };
-        xhr.onerror = () => {
-            if (seq !== _reqSeq)
-                return;
-            _activeXhr = null;
-            loading = false;
-            error = "NETWORK ERROR";
-        };
         xhr.onreadystatechange = () => {
             if (xhr.readyState !== XMLHttpRequest.DONE || seq !== _reqSeq)
                 return;
+            reqTimer.stop();
             _activeXhr = null;
             loading = false;
             if (xhr.status >= 200 && xhr.status < 300) {
@@ -227,11 +247,30 @@ Singleton {
                 authRequired(msg);
             } else if (xhr.status === 429) {
                 error = "RATE LIMITED (429) · WAIT A MOMENT";
-            } else if (xhr.status !== 0) {
-                error = `HTTP ${xhr.status}`;
+            } else {
+                error = xhr.status > 0 ? `HTTP ${xhr.status}` : "NETWORK ERROR";
             }
         };
         xhr.send();
+    }
+
+    Timer {
+        id: reqTimer
+
+        interval: 15000
+        onTriggered: {
+            if (root._activeXhr) {
+                try {
+                    root._activeXhr.abort();
+                } catch (e) {}
+                root._activeXhr = null;
+            }
+            if (root.loading) {
+                root._reqSeq++;
+                root.loading = false;
+                root.error = "REQUEST TIMED OUT";
+            }
+        }
     }
 
     function nextPage(): void {
@@ -290,7 +329,24 @@ Singleton {
 
         command: ["mkdir", "-p", root.stateDir]
         running: true
-        onExited: keyFile.path = root.keyPath
+        onExited: {
+            keyFile.path = root.keyPath;
+            favFile.path = root.favPath;
+        }
+    }
+
+    FileView {
+        id: favFile
+
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(text());
+                if (Array.isArray(parsed))
+                    root.favorites = parsed;
+            } catch (e) {}
+        }
     }
 
     FileView {

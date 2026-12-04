@@ -119,6 +119,15 @@ Singleton {
         });
     }
 
+    function dpms(on: bool): void {
+        if (isHyprland)
+            msg(["dispatch", "dpms", on ? "on" : "off"]);
+        else if (isNiri)
+            msg([on ? "power-on-monitors" : "power-off-monitors"]);
+        else
+            Quickshell.execDetached(["sh", "-c", 'command -v wlopm >/dev/null 2>&1 && wlopm "$1" "*"', "_", on ? "--on" : "--off"]);
+    }
+
     function msg(args: list<string>): void {
         if (isHyprland)
             Quickshell.execDetached(["hyprctl", ...args]);
