@@ -419,16 +419,6 @@ Variants {
 
                     HoverHandler {
                         id: rowHov
-
-                        property point last: Qt.point(-1, -1)
-
-                        onPointChanged: {
-                            const p = point.scenePosition;
-                            if (!hovered || (p.x === last.x && p.y === last.y))
-                                return;
-                            last = p;
-                            Launcher.selected = row.index;
-                        }
                     }
 
                     MouseArea {

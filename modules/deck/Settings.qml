@@ -42,7 +42,7 @@ Item {
         { label: "Corner HUD, Fade & Auto-hide", section: "hud", sub: "CORNER HUD", kw: "hud corner minimal gauge fade hover peek opacity" },
         { label: "Edge Ruler, Micro Notch & Hairline", section: "hud", sub: "EDGE RULER", kw: "ruler battery ticks binary bcd notch hairline meter" },
         { label: "Power Profile & Keep Awake", section: "power", sub: "PROFILE", kw: "power profile performance balanced saver awake idle joystick gamepad" },
-        { label: "Idle Lock & Suspend Timeouts", section: "power", sub: "IDLE", kw: "idle lock sleep suspend battery" },
+        { label: "Idle Lock & Suspend Timeouts", section: "lock", sub: "AUTO-LOCK & IDLE", kw: "idle lock sleep suspend timeout pam" },
         { label: "Calendar, Google iCal & Reminders", section: "services", sub: "CALENDAR & SYNC", kw: "calendar google ics birthday holiday notifications reminder" },
         { label: "Telemetry & Synced Lyrics", section: "services", sub: "MEDIA & TELEMETRY", kw: "telemetry interval lyrics lrclib" },
         { label: "Launcher Prefixes & Keybinds", section: "system", sub: "SHELL", kw: "launcher prefix search voxtype kgrid hyprland" },
@@ -125,6 +125,7 @@ Item {
         ["bar", "view_sidebar", "BAR", "側欄"],
         ["hud", "speed", "HUD & OSD", "螢幕資訊"],
         ["power", "bolt", "POWER", "電源"],
+        ["lock", "lock", "LOCK SCREEN", "鎖定畫面"],
         ["services", "hub", "SERVICES", "服務"],
         ["system", "memory", "SYSTEM", "系統"],
         ["logs", "terminal", "LOGS", "日誌"]

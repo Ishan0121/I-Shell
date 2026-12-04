@@ -174,6 +174,7 @@ WlSessionLockSurface {
                         height: 1
                     }
                     Rectangle {
+                        visible: Config.lock.showSeconds
                         y: Math.round(surface.clockPx * 0.125)
                         width: secs.width + 20
                         height: secs.height + 12

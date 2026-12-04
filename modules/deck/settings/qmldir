@@ -5,6 +5,7 @@ BarPage 1.0 BarPage.qml
 BluetoothPage 1.0 BluetoothPage.qml
 DisplayPage 1.0 DisplayPage.qml
 HudPage 1.0 HudPage.qml
+LockPage 1.0 LockPage.qml
 LogsPage 1.0 LogsPage.qml
 NetworkPage 1.0 NetworkPage.qml
 NotificationsPage 1.0 NotificationsPage.qml

@@ -73,6 +73,33 @@ Singleton {
         }
     }
 
+    IdleMonitor {
+        id: lockMonitor
+
+        enabled: Config.lock.autoLock && Config.lock.lockTimeout > 0
+        timeout: Math.max(10, Config.lock.lockTimeout)
+        respectInhibitors: true
+        onIsIdleChanged: {
+            if (isIdle && !root.inhibited)
+                Session.lock();
+        }
+    }
+
+    IdleMonitor {
+        id: suspendMonitor
+
+        enabled: Config.lock.suspendTimeout > 0
+        timeout: Math.max(30, Config.lock.suspendTimeout)
+        respectInhibitors: true
+        onIsIdleChanged: {
+            if (isIdle && !root.inhibited) {
+                if (Config.lock.lockBeforeSuspend)
+                    Session.lock();
+                Session.suspend();
+            }
+        }
+    }
+
     IpcHandler {
         target: "idle"
 
