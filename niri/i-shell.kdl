@@ -1,0 +1,37 @@
+// I-Shell layer rules and keybinds for Niri
+// Include this file from ~/.config/niri/config.kdl:
+//   include "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/niri/i-shell.kdl"
+
+layer-rule {
+    match namespace="^i-shell-(shell|launcher|dashboard|settings|player|clip|clipboard|summon|polkit|notifications|toast|osd)$"
+    block-out-from "screencast"
+}
+
+binds {
+    Mod+Space { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "launcher" "toggle"; }
+    Alt+Tab { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "launcher" "cycleWindows"; }
+    Mod+V { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "clipboard" "toggle"; }
+    Mod+D { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "dashboard" "toggle"; }
+    Mod+A { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "summon" "toggle"; }
+    Mod+Shift+Slash { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "cheatsheet" "toggle"; }
+    Mod+Alt+G { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "recorder" "toggle"; }
+    Mod+N { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "popout" "open" "notifications"; }
+    Mod+Shift+N { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "notifs" "toggleDnd"; }
+    Mod+L { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "session" "lock"; }
+    Mod+Shift+S { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "screenshot" "region"; }
+    Mod+Ctrl+Shift+S { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "screenshot" "regionCopy"; }
+    Mod+X { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "popout" "session"; }
+
+    // Media, Volume & Brightness
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "audio" "increment"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "audio" "decrement"; }
+    XF86AudioMute allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "audio" "mute"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "audio" "muteSource"; }
+    XF86AudioPlay allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "media" "playPause"; }
+    XF86AudioPause allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "media" "playPause"; }
+    XF86AudioStop allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "media" "stop"; }
+    XF86AudioNext allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "media" "next"; }
+    XF86AudioPrev allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "media" "previous"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "brightness" "increment"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "brightness" "decrement"; }
+}

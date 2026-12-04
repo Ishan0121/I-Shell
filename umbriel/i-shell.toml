@@ -1,0 +1,76 @@
+# I-Shell layer rules and keybinds for Umbriel
+# Include this file LAST in [include.optional] inside ~/.config/umbriel/config.toml:
+#   [include.optional]
+#   files = [..., "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/umbriel/i-shell.toml"]
+
+[[layer_rule]]
+match.namespace = "^i-shell-(shell|launcher|dashboard|settings|player|clip|clipboard|summon|polkit|notifications|toast|osd)$"
+blur = true
+blur_ignore_alpha = 0.5
+blur_popups = true
+
+[[layer_rule]]
+match.namespace = "^i-shell-(launcher|dashboard|settings|player|clip|clipboard|summon|polkit|osd)$"
+blur_optimized = false
+
+[keybinds]
+# ── I-Shell Panels & Launchers ────────────────────────────────────────────────
+"Mod+Space"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call launcher toggle", repeat = false }
+"Mod+V"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call clipboard toggle", repeat = false }
+"Alt+Tab"          = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call launcher cycleWindows", repeat = false }
+"Mod+S"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call popout open power", repeat = false }
+"Mod+Shift+S"      = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call settings toggle", repeat = false }
+"Mod+D"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call dashboard toggle", repeat = false }
+"Mod+A"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call summon toggle", repeat = false }
+ "Mod+B"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call bar toggle", repeat = false }
+"Mod+Ctrl+B"       = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call bar peek", release = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call bar unpeek", repeat = false }
+"Mod+W"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call launcher search '>wall '", repeat = false }
+"Mod+Shift+W"      = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call wallpaper next", repeat = false }
+"Mod+Ctrl+W"       = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call wallpaper prev", repeat = false }
+"Mod+Shift+Slash"  = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call cheatsheet toggle", repeat = false }
+
+# ── Notifications ─────────────────────────────────────────────────────────────
+"Mod+N"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call notifs dismissAll", repeat = false }
+"Mod+Alt+N"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call popout open notifications", repeat = false }
+"Mod+Shift+N"      = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call notifs toggleDnd", repeat = false }
+
+# ── Session & Power ───────────────────────────────────────────────────────────
+"Mod+L"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call session lock", repeat = false }
+"Mod+Alt+L"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call session lock", repeat = false }
+"Mod+Alt+S"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call session suspend", repeat = false }
+"Mod+Alt+R"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call session reboot", repeat = false }
+"Mod+Alt+P"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call session shutdown", repeat = false }
+"Mod+Alt+Q"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call session logout", repeat = false }
+"Mod+X"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call popout session", repeat = false }
+"Mod+Escape"       = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call popout session", repeat = false }
+
+# ── Quick Toggles ─────────────────────────────────────────────────────────────
+"Mod+Alt+W"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call net toggleWifi", repeat = false }
+"Mod+Alt+B"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call bluetooth toggle", repeat = false }
+"Mod+Alt+M"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call audio muteSource", repeat = false }
+"Mod+Alt+Shift+M"  = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call audio muteSource", repeat = false }
+"Mod+Alt+V"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call audio mute", repeat = false }
+"Mod+Alt+T"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call theme toggleMode", repeat = false }
+"Mod+Alt+I"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call nightLight toggle", repeat = false }
+"Mod+Alt+C"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call idle toggle", repeat = false }
+"Mod+Alt+D"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call bar toggle", repeat = false }
+"Mod+Shift+D"      = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call desktopClock toggle", repeat = false }
+"Mod+Alt+G"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call recorder toggle", repeat = false }
+
+# ── Screenshots ───────────────────────────────────────────────────────────────
+"Print"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call screenshot fullscreen", repeat = false }
+"Mod+Print"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call screenshot region", repeat = false }
+"Mod+Ctrl+Shift+S" = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call screenshot regionCopy", repeat = false }
+
+# ── Media, Volume & Brightness ────────────────────────────────────────────────
+"XF86AudioRaiseVolume"  = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call audio increment", allow_when_locked = true }
+"XF86AudioLowerVolume"  = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call audio decrement", allow_when_locked = true }
+"XF86AudioMute"         = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call audio mute", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute"      = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call audio muteSource", allow_when_locked = true, repeat = false }
+"XF86AudioPlay"         = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call media playPause", allow_when_locked = true, repeat = false }
+"XF86AudioPause"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call media playPause", allow_when_locked = true, repeat = false }
+"XF86AudioStop"         = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call media stop", allow_when_locked = true, repeat = false }
+"XF86AudioNext"         = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call media next", allow_when_locked = true }
+"XF86AudioPrev"         = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call media previous", allow_when_locked = true }
+"XF86MonBrightnessUp"   = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call brightness increment", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call brightness decrement", allow_when_locked = true }

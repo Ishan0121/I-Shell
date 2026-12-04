@@ -1,0 +1,13 @@
+Popouts 1.0 Popouts.qml
+AudioPopout 1.0 AudioPopout.qml
+DisplayPopout 1.0 DisplayPopout.qml
+NetworkPopout 1.0 NetworkPopout.qml
+BluetoothPopout 1.0 BluetoothPopout.qml
+AirDropPopout 1.0 AirDropPopout.qml
+CalendarPopout 1.0 CalendarPopout.qml
+ResourcesPopout 1.0 ResourcesPopout.qml
+PowerPopout 1.0 PowerPopout.qml
+NotificationsPopout 1.0 NotificationsPopout.qml
+MediaPopout 1.0 MediaPopout.qml
+ClipboardPopout 1.0 ClipboardPopout.qml
+TrayMenuPopout 1.0 TrayMenuPopout.qml

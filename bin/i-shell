@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SELF_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SHELL_DIR="$(cd -- "$SELF_DIR/.." && pwd)"
+
+export QT_LOGGING_RULES="${QT_LOGGING_RULES:+$QT_LOGGING_RULES;}qt.text.font.db.info=false;qt.svg.warning=false"
+
+run_qs() {
+    if [[ -d "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/i-shell" ]]; then
+        exec qs -c i-shell "$@"
+    else
+        exec qs -p "$SHELL_DIR" "$@"
+    fi
+}
+
+case "${1:-}" in
+    "")
+        run_qs
+        ;;
+    ipc)
+        shift
+        run_qs ipc "$@"
+        ;;
+    volume-up)
+        run_qs ipc call audio increment
+        ;;
+    volume-down)
+        run_qs ipc call audio decrement
+        ;;
+    volume-mute)
+        run_qs ipc call audio mute
+        ;;
+    mic-mute)
+        run_qs ipc call audio muteSource
+        ;;
+    brightness-up)
+        run_qs ipc call brightness increment
+        ;;
+    brightness-down)
+        run_qs ipc call brightness decrement
+        ;;
+    clipboard)
+        run_qs ipc call clipboard "${2:-toggle}"
+        ;;
+    launcher)
+        run_qs ipc call launcher "${2:-toggle}"
+        ;;
+    dashboard)
+        run_qs ipc call dashboard "${2:-toggle}"
+        ;;
+    settings)
+        run_qs ipc call settings "${2:-toggle}"
+        ;;
+    *)
+        run_qs ipc call "$@"
+        ;;
+esac
