@@ -115,7 +115,7 @@ Scope {
             id: win
 
             required property ShellScreen modelData
-            readonly property bool onScreen: root.targetScreen !== "" ? modelData.name === root.targetScreen : (Compositor.monitorFor(modelData)?.focused ?? false)
+            readonly property bool onScreen: root.targetScreen !== "" ? (modelData?.name ?? "") === root.targetScreen : (Compositor.monitorFor(modelData)?.focused ?? false)
             readonly property bool isActive: root.open && onScreen
 
             screen: modelData

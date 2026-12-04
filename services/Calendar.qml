@@ -16,6 +16,7 @@ Singleton {
     property list<var> events: []
     property list<var> todos: []
     property list<var> lists: []
+    property list<string> localFiles: []
     // open tasks with a due date, shaped like events so the month grid and the
     // agenda can draw them; `task` marks them for a different look
     readonly property list<var> dueTasks: todos.filter(t => !t.done && t.d).map(t => {
@@ -32,6 +33,8 @@ Singleton {
         };
     })
     property var eventMap: ({})   // "yyyy-MM-dd" -> events touching that day
+    property var _notified: ({})  // "yyyy-MM-dd:id:kind" -> true
+    property string _notifiedDay: ""
     property string error: ""     // last server problem; "" when the sync worked
     property bool cached: false
     property string synced: ""
@@ -81,17 +84,96 @@ Singleton {
         return args;
     }
 
+    function allGoogleIcsUrls(): list<string> {
+        const out = [];
+        const list = Array.from(Config.calendar.googleIcsUrls ?? []);
+        for (const u of list) {
+            const s = String(u ?? "").trim();
+            if (s !== "" && !out.includes(s))
+                out.push(s);
+        }
+        const single = String(Config.calendar.googleIcsUrl ?? "").trim();
+        if (single !== "" && !out.includes(single))
+            out.push(single);
+        return out;
+    }
+
+    function refreshLocalFiles(): void {
+        if (!localListProc.running) {
+            localListProc.command = [
+                "sh", "-c",
+                'mkdir -p "$1" && for f in "$1"/*.ics; do [ -e "$f" ] || continue; b=$(basename "$f"); case "$b" in google-calendar*.ics) continue;; esac; printf "%s\\n" "$b"; done',
+                "_", dir
+            ];
+            localListProc.running = true;
+        }
+    }
+
+    function importIcs(srcPath: string): void {
+        let raw = String(srcPath ?? "").trim();
+        if (!raw)
+            return;
+        if (raw.startsWith("file://"))
+            raw = decodeURIComponent(raw.slice(7));
+        if (raw === "~")
+            raw = Quickshell.env("HOME") || "";
+        else if (raw.startsWith("~/"))
+            raw = (Quickshell.env("HOME") || "") + raw.slice(1);
+        importProc.src = raw;
+        importProc.command = [
+            "sh", "-c",
+            'src="$1"; dir="$2"; [ -f "$src" ] || exit 1; mkdir -p "$dir"; base=$(basename "$src"); case "$base" in *.ics|*.ICS) ;; *) base="${base}.ics";; esac; cp -f "$src" "$dir/$base"',
+            "_", raw, dir
+        ];
+        importProc.running = true;
+    }
+
+    function removeLocalIcs(fileName: string): void {
+        const base = String(fileName ?? "").replace(/[/\\]/g, "");
+        if (!base || base.startsWith("google-calendar"))
+            return;
+        removeProc.command = ["rm", "-f", `${dir}/${base}`];
+        removeProc.running = true;
+    }
+
+    function _runDump(): void {
+        const bin = Quickshell.shellDir + "/bin/i-shell-calendar";
+        dump.command = [bin, "dump", "--from", dayKey(rangeStart), "--to", dayKey(rangeEnd), "--dir", dir, ...serverArgs()];
+        dump.running = true;
+    }
+
     function refresh(): void {
         const t = new Date();
         rangeStart = new Date(t.getFullYear(), t.getMonth() - 1, 1);
         rangeEnd = new Date(t.getFullYear(), t.getMonth() + 3, 0);
-        if (dump.running) {
+        if (dump.running || googleSync.running) {
             queued = true;
             return;
         }
-        const bin = Quickshell.shellDir + "/bin/i-shell-calendar";
-        dump.command = [bin, "dump", "--from", dayKey(rangeStart), "--to", dayKey(rangeEnd), "--dir", dir, ...serverArgs()];
-        dump.running = true;
+        const urls = allGoogleIcsUrls();
+        if (urls.length > 0) {
+            googleSync.command = [
+                "sh", "-c",
+                'dir="$1"; shift; mkdir -p "$dir"; fail=0; idx=0; ' +
+                'for u in "$@"; do idx=$((idx+1)); ' +
+                '  if curl -fsSL --max-time 12 "$u" -o "$dir/google-calendar-$idx.ics.tmp"; then ' +
+                '    mv -f "$dir/google-calendar-$idx.ics.tmp" "$dir/google-calendar-$idx.ics"; ' +
+                '  else rm -f "$dir/google-calendar-$idx.ics.tmp"; fail=1; fi; ' +
+                'done; ' +
+                'for f in "$dir"/google-calendar-*.ics "$dir"/google-calendar.ics; do ' +
+                '  [ -e "$f" ] || continue; ' +
+                '  base=$(basename "$f"); ' +
+                '  n=${base#google-calendar-}; n=${n%.ics}; ' +
+                '  if [ "$base" = "google-calendar.ics" ] || { [ -n "$n" ] && [ "$n" -gt "$idx" ] 2>/dev/null; }; then rm -f "$f"; fi; ' +
+                'done; ' +
+                'exit $fail',
+                "_", dir, ...urls
+            ];
+            googleSync.running = true;
+        } else {
+            Quickshell.execDetached(["sh", "-c", 'rm -f "$1"/google-calendar*.ics', "_", dir]);
+            _runDump();
+        }
     }
 
     function apply(data: var): void {
@@ -125,6 +207,67 @@ Singleton {
         cached = data.cached ?? false;
         synced = data.synced ?? "";
         loaded = true;
+        checkNotifications();
+    }
+
+    function _notifyEvent(title: string, body: string): void {
+        Toast.showNotice(title, body, "event");
+        Quickshell.execDetached(["notify-send", "-a", "i-shell", "-i", "office-calendar", title, body]);
+    }
+
+    function checkNotifications(): void {
+        if (!Config.calendar.notifications || !loaded)
+            return;
+        const now = new Date();
+        const tKey = dayKey(now);
+        if (_notifiedDay !== tKey) {
+            _notifiedDay = tKey;
+            _notified = {};
+        }
+        const todayList = eventsOn(now);
+        const lead = Math.max(0, Config.calendar.reminderMinutes ?? 10);
+        let changed = false;
+
+        for (const ev of todayList) {
+            if (!ev || !ev.id)
+                continue;
+            if (ev.allDay) {
+                const k = `${tKey}:${ev.id}:allday`;
+                if (!_notified[k]) {
+                    _notified[k] = true;
+                    changed = true;
+                    const body = ev.location ? `Today · ${ev.location}` : "Today · All-day event";
+                    _notifyEvent(ev.title, body);
+                }
+                continue;
+            }
+            const minsUntil = (ev.s.getTime() - now.getTime()) / 60000;
+            if (lead > 0 && minsUntil > 0 && minsUntil <= lead) {
+                const k = `${tKey}:${ev.id}:soon`;
+                if (!_notified[k]) {
+                    _notified[k] = true;
+                    changed = true;
+                    const loc = ev.location ? ` · ${ev.location}` : "";
+                    _notifyEvent(ev.title, `In ${Math.ceil(minsUntil)} min (${Config.formatTime(ev.s)})${loc}`);
+                }
+            } else if (minsUntil >= -2 && minsUntil <= 0) {
+                const k = `${tKey}:${ev.id}:start`;
+                if (!_notified[k]) {
+                    _notified[k] = true;
+                    changed = true;
+                    const loc = ev.location ? ` · ${ev.location}` : "";
+                    _notifyEvent(ev.title, `Starting now (${Config.formatTime(ev.s)})${loc}`);
+                }
+            }
+        }
+        if (changed) {
+            _notified = Object.assign({}, _notified);
+            Quickshell.execDetached([
+                "sh", "-c",
+                'mkdir -p "$1" && printf "%s" "$2" > "$1/notified.json"',
+                "_", stateDir, JSON.stringify({ day: tKey, keys: _notified })
+            ]);
+        }
     }
 
     function byStart(a: var, b: var): real {
@@ -192,6 +335,51 @@ Singleton {
     }
 
     Process {
+        id: localListProc
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.localFiles = text.split(/\r?\n/).map(s => s.trim()).filter(s => s !== "");
+            }
+        }
+    }
+
+    Process {
+        id: importProc
+
+        property string src: ""
+
+        onExited: code => {
+            if (code === 0) {
+                Toast.showNotice("Calendar Imported", src.split("/").pop(), "calendar_month");
+                root.refreshLocalFiles();
+                root.refresh();
+            } else {
+                Toast.showWarning("Calendar Import", "File not found or unreadable");
+            }
+        }
+    }
+
+    Process {
+        id: removeProc
+
+        onExited: {
+            root.refreshLocalFiles();
+            root.refresh();
+        }
+    }
+
+    Process {
+        id: googleSync
+
+        onExited: code => {
+            if (code !== 0)
+                root.error = "Google Calendar sync failed (using cached events)";
+            root._runDump();
+        }
+    }
+
+    Process {
         id: dump
 
         stdout: StdioCollector {
@@ -245,8 +433,38 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    onDirChanged: refresh()
-    Component.onCompleted: refresh()
+    Timer {
+        interval: 30000
+        running: Config.calendar.notifications
+        repeat: true
+        onTriggered: root.checkNotifications()
+    }
+
+    FileView {
+        id: notifiedFile
+
+        path: `${root.stateDir}/notified.json`
+        printErrors: false
+        onLoaded: {
+            try {
+                const data = JSON.parse(text());
+                const tKey = root.dayKey(new Date());
+                if (data && data.day === tKey && data.keys && typeof data.keys === "object") {
+                    root._notifiedDay = tKey;
+                    root._notified = data.keys;
+                }
+            } catch (e) {}
+        }
+    }
+
+    onDirChanged: {
+        refreshLocalFiles();
+        refresh();
+    }
+    Component.onCompleted: {
+        refreshLocalFiles();
+        refresh();
+    }
 
     Connections {
         target: Config.calendar
@@ -258,6 +476,12 @@ Singleton {
             root.refresh();
         }
         function onCollectionsChanged(): void {
+            root.refresh();
+        }
+        function onGoogleIcsUrlChanged(): void {
+            root.refresh();
+        }
+        function onGoogleIcsUrlsChanged(): void {
             root.refresh();
         }
     }

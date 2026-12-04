@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "../../../config"
 import "../../../services"
 import "../../../ui"
@@ -10,6 +11,7 @@ Item {
 
     readonly property real third: (width - 2 * 24) / 3
     property int wpPage: 0
+    property string wpTargetScreen: ""
     readonly property int wpPageSize: 12
     readonly property int wpTotalPages: Math.max(1, Math.ceil(Wallpaper.list.length / wpPageSize))
     property real customHue: 0.22
@@ -658,6 +660,42 @@ Item {
         }
 
         Flow {
+            visible: Quickshell.screens.length > 1
+            width: parent.width
+            bottomPadding: 10
+            spacing: 8
+
+            Lbl {
+                height: 32
+                verticalAlignment: Text.AlignVCenter
+                text: "DISPLAY:"
+                color: Tokens.mute
+                size: 9
+            }
+            Btn {
+                text: "ALL DISPLAYS"
+                picked: root.wpTargetScreen === ""
+                onClicked: root.wpTargetScreen = ""
+            }
+            Repeater {
+                model: Quickshell.screens
+
+                Btn {
+                    required property var modelData
+                    text: modelData.name
+                    picked: root.wpTargetScreen === modelData.name
+                    onClicked: root.wpTargetScreen = modelData.name
+                }
+            }
+            Btn {
+                visible: root.wpTargetScreen !== "" && Boolean(Wallpaper.perMonitor[root.wpTargetScreen])
+                text: "RESET TO DEFAULT"
+                icon: "restart_alt"
+                onClicked: Wallpaper.clearFor(root.wpTargetScreen)
+            }
+        }
+
+        Flow {
             visible: Wallpaper.list.length > 0
             width: parent.width
             spacing: 10
@@ -669,7 +707,7 @@ Item {
                     id: wpCard
 
                     required property string modelData
-                    readonly property bool cur: Wallpaper.path === modelData && Config.appearance.wallpaperMode === "image"
+                    readonly property bool cur: Wallpaper.pathFor(root.wpTargetScreen) === modelData && Config.appearance.wallpaperMode === "image"
 
                     width: Math.max(120, Math.floor((parent.width - 30) / 4))
                     height: Math.round(width * 0.5625)
@@ -705,7 +743,7 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: Wallpaper.apply(wpCard.modelData)
+                        onClicked: Wallpaper.applyFor(wpCard.modelData, root.wpTargetScreen)
                     }
                 }
             }

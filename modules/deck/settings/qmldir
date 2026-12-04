@@ -4,9 +4,11 @@ AudioPage 1.0 AudioPage.qml
 BarPage 1.0 BarPage.qml
 BluetoothPage 1.0 BluetoothPage.qml
 DisplayPage 1.0 DisplayPage.qml
+HudPage 1.0 HudPage.qml
 LogsPage 1.0 LogsPage.qml
 NetworkPage 1.0 NetworkPage.qml
 NotificationsPage 1.0 NotificationsPage.qml
 PowerPage 1.0 PowerPage.qml
+ServicesPage 1.0 ServicesPage.qml
 SystemPage 1.0 SystemPage.qml
 WallhavenPage 1.0 WallhavenPage.qml

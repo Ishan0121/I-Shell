@@ -171,52 +171,6 @@ Item {
                     onClicked: Quickshell.reload(false)
                 }
             }
-
-            Item {
-                width: 1
-                height: 24
-            }
-            Sub {
-                width: parent.width
-                en: "SERVICES & PREFERENCES"
-                zh: "服務設定"
-                extra: `${Config.resources.interval} MS`
-            }
-            Check {
-                width: parent.width
-                title: "SYNCED LYRICS (LRCLIB)"
-                zh: "同步歌詞"
-                note: "FETCH TIMED LYRICS FOR CURRENT TRACK"
-                on: Config.player.lyrics
-                onToggled: Config.setValue("player", "lyrics", !Config.player.lyrics)
-            }
-            Level {
-                width: parent.width
-                title: "TELEMETRY INTERVAL"
-                zh: "監控間隔"
-                readout: `${(Config.resources.interval / 1000).toFixed(1)} S`
-                segments: 18
-                value: Math.max(0, Math.min(1, (Config.resources.interval - 500) / 4500))
-                onPicked: v => Config.setValue("resources", "interval", Math.round((500 + v * 4500) / 250) * 250)
-            }
-            Level {
-                width: parent.width
-                title: "CALENDAR UPCOMING DAYS"
-                zh: "行事曆天數"
-                readout: `${Config.calendar.upcomingDays} D`
-                segments: 14
-                value: Math.max(0, Math.min(1, (Config.calendar.upcomingDays - 1) / 29))
-                onPicked: v => Config.setValue("calendar", "upcomingDays", Math.round(1 + v * 29))
-            }
-            Level {
-                width: parent.width
-                title: "CALENDAR REFRESH"
-                zh: "行事曆更新"
-                readout: `${Config.calendar.refreshMinutes} M`
-                segments: 11
-                value: Math.max(0, Math.min(1, (Config.calendar.refreshMinutes - 5) / 55))
-                onPicked: v => Config.setValue("calendar", "refreshMinutes", Math.round((5 + v * 55) / 5) * 5)
-            }
         }
     }
 }

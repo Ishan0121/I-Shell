@@ -18,8 +18,8 @@ Variants {
         readonly property string targetPref: Config.notifications.allMonitors ? "all" : (Config.notifications.displayTarget || "active")
         readonly property bool targetMonitor: targetPref === "all"
             || (targetPref === "active"
-                ? (activeScreenName !== "" ? modelData.name === activeScreenName : (Compositor.monitorFor(modelData)?.focused ?? false))
-                : modelData.name === targetPref)
+                ? (activeScreenName !== "" ? (modelData?.name ?? "") === activeScreenName : (Compositor.monitorFor(modelData)?.focused ?? false))
+                : (modelData?.name ?? "") === targetPref)
         readonly property list<var> entries: targetMonitor ? Notifs.popups.slice(0, 5).map(key => Notifs.find(key)).filter(e => e !== null) : []
         readonly property bool needsKeyboard: entries.some(e => e.hasInlineReply && e.notif)
         readonly property string position: Config.notifications.position || "top-right"

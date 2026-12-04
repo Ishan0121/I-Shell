@@ -10,6 +10,7 @@ Singleton {
 
     readonly property string dir: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/wallpaper`
     property string path: ""
+    property var perMonitor: ({})
     property var list: []
     readonly property list<color> palette: quantizer.colors
     readonly property string suggestedAccent: pickAccent(quantizer.colors)
@@ -46,6 +47,12 @@ Singleton {
             Config.setValue("appearance", "accent", suggestedAccent);
     }
 
+    function pathFor(screenName: string): string {
+        if (screenName && perMonitor && perMonitor[screenName])
+            return perMonitor[screenName];
+        return root.path;
+    }
+
     function apply(p: string): void {
         if (!p)
             return;
@@ -53,6 +60,29 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s" "$2" > "$1/path.txt"', "_", root.dir, p]);
         if (Config.appearance.wallpaperMode !== "image")
             Config.setValue("appearance", "wallpaperMode", "image");
+    }
+
+    function applyFor(p: string, screenName = ""): void {
+        if (!p)
+            return;
+        if (!screenName) {
+            apply(p);
+            return;
+        }
+        const next = Object.assign({}, perMonitor, { [screenName]: p });
+        perMonitor = next;
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s" "$2" > "$1/monitors.json"', "_", root.dir, JSON.stringify(next)]);
+        if (Config.appearance.wallpaperMode !== "image")
+            Config.setValue("appearance", "wallpaperMode", "image");
+    }
+
+    function clearFor(screenName: string): void {
+        if (!screenName || !perMonitor || !perMonitor[screenName])
+            return;
+        const next = Object.assign({}, perMonitor);
+        delete next[screenName];
+        perMonitor = next;
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s" "$2" > "$1/monitors.json"', "_", root.dir, JSON.stringify(next)]);
     }
 
     function refreshList(): void {
@@ -85,6 +115,14 @@ Singleton {
             root.apply(path);
         }
 
+        function setFor(screenName: string, path: string): void {
+            root.applyFor(path, screenName);
+        }
+
+        function clearFor(screenName: string): void {
+            root.clearFor(screenName);
+        }
+
         function get(): string {
             return root.path;
         }
@@ -104,6 +142,7 @@ Singleton {
         running: true
         onExited: {
             file.path = root.dir + "/path.txt";
+            monFile.path = root.dir + "/monitors.json";
             root.refreshList();
         }
     }
@@ -141,11 +180,11 @@ Singleton {
             'custom="$1"; ' +
             'if [ -n "$custom" ]; then ' +
             '  case "$custom" in "~") custom="$HOME";; "~/"*) custom="$HOME/${custom#~/}";; esac; ' +
-            '  [ -d "$custom" ] && find "$custom" -maxdepth 3 -type f \\( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \\) 2>/dev/null | head -n 80; ' +
+            '  [ -d "$custom" ] && find "$custom" -maxdepth 5 -type f \\( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \\) 2>/dev/null | head -n 200; ' +
             'else ' +
             '  for d in "$HOME/Pictures/Wallpapers" "$HOME/Pictures/wallpapers" "$HOME/Pictures/WallHaven" "$HOME/Pictures"; do ' +
-            '    [ -d "$d" ] && find "$d" -maxdepth 2 -type f \\( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \\) 2>/dev/null; ' +
-            '  done | awk \'!seen[$0]++\' | head -n 60; ' +
+            '    [ -d "$d" ] && find "$d" -maxdepth 5 -type f \\( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \\) 2>/dev/null; ' +
+            '  done | awk \'!seen[$0]++\' | head -n 200; ' +
             'fi',
             "_", Config.appearance.wallpaperDir || ""
         ]
@@ -161,5 +200,20 @@ Singleton {
         printErrors: false
         onFileChanged: reload()
         onLoaded: root.path = text().trim()
+    }
+
+    FileView {
+        id: monFile
+
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(text());
+                if (parsed && typeof parsed === "object")
+                    root.perMonitor = parsed;
+            } catch (e) {}
+        }
     }
 }

@@ -18,8 +18,8 @@ Variants {
         readonly property string targetPref: Config.osd.displayTarget || "active"
         readonly property bool targetMonitor: targetPref === "all"
             || (targetPref === "active"
-                ? (activeScreenName !== "" ? modelData.name === activeScreenName : (Compositor.monitorFor(modelData)?.focused ?? false))
-                : modelData.name === targetPref)
+                ? (activeScreenName !== "" ? (modelData?.name ?? "") === activeScreenName : (Compositor.monitorFor(modelData)?.focused ?? false))
+                : (modelData?.name ?? "") === targetPref)
         readonly property bool isWarn: Toast.kind === "warning" || Toast.kind === "error"
         readonly property bool active: targetMonitor && Toast.shown
         readonly property bool osdCollision: (Config.osd.position || "bottom-center") === "bottom-center" && ShellState.osdActive

@@ -15,6 +15,7 @@ Singleton {
     property var results: []
     property bool loading: false
     property string downloadingId: ""
+    property string targetScreen: ""
     property string query: ""
     property int page: 1
     property int lastPage: 1
@@ -251,16 +252,20 @@ Singleton {
     function _resolveDir(): string {
         const home = Quickshell.env("HOME") || "";
         let raw = (Config.appearance.wallpaperDir || "").trim();
-        if (!raw)
-            return `${home}/Pictures/Wallpapers`;
-        if (raw === "~")
-            raw = home;
-        else if (raw.startsWith("~/"))
-            raw = home + raw.slice(1);
-        return raw.replace(/\/+$/, "") || `${home}/Pictures/Wallpapers`;
+        let base = "";
+        if (!raw) {
+            base = `${home}/Pictures/Wallpapers`;
+        } else {
+            if (raw === "~")
+                raw = home;
+            else if (raw.startsWith("~/"))
+                raw = home + raw.slice(1);
+            base = raw.replace(/\/+$/, "") || `${home}/Pictures/Wallpapers`;
+        }
+        return /\/WallHaven$/i.test(base) ? base : `${base}/WallHaven`;
     }
 
-    function downloadAndApply(item): void {
+    function downloadAndApply(item, screenName = undefined): void {
         if (!item || !item.url || downloadingId !== "")
             return;
         downloadingId = item.id;
@@ -271,6 +276,7 @@ Singleton {
         const dir = _resolveDir();
         const dest = `${dir}/wallhaven-${safeId}.${ext}`;
         dlProc.dest = dest;
+        dlProc.screenName = screenName !== undefined ? String(screenName) : root.targetScreen;
         dlProc.command = [
             "sh", "-c",
             'mkdir -p "$1" && ([ -s "$3" ] || curl -fsSL "$2" -o "$3")',
@@ -303,13 +309,15 @@ Singleton {
         id: dlProc
 
         property string dest: ""
+        property string screenName: ""
 
         onExited: (code, status) => {
             root.downloadingId = "";
             if (code === 0 && dest !== "") {
                 Wallpaper.refreshList();
-                Wallpaper.apply(dest);
-                Toast.showNotice("Wallpaper Applied", dest.split("/").pop(), "wallpaper");
+                Wallpaper.applyFor(dest, screenName);
+                const label = dest.split("/").pop();
+                Toast.showNotice("Wallpaper Applied", screenName ? `${screenName} · ${label}` : label, "wallpaper");
             } else {
                 Toast.showWarning("Wallhaven", "Download failed");
             }

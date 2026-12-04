@@ -20,7 +20,8 @@ Item {
     readonly property int screenNo: Quickshell.screens.indexOf(root.screen) + 1
     readonly property real railX: 400
     readonly property real ruleY: height - 240
-    readonly property bool useImage: Config.appearance.wallpaperMode === "image" && Wallpaper.path !== ""
+    readonly property string activePath: Wallpaper.pathFor(root.screen?.name ?? "")
+    readonly property bool useImage: Config.appearance.wallpaperMode === "image" && activePath !== ""
 
     function p2(n: int): string {
         return String(n).padStart(2, "0");
@@ -48,7 +49,7 @@ Item {
     Image {
         visible: root.useImage
         anchors.fill: parent
-        source: Wallpaper.path.startsWith("/") ? "file://" + Wallpaper.path : Wallpaper.path
+        source: root.activePath.startsWith("/") ? "file://" + root.activePath : root.activePath
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }

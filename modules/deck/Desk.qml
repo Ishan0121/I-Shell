@@ -27,8 +27,8 @@ Item {
         monitor: root.monitor
     }
 
-    width: screen.width
-    height: screen.height
+    width: screen?.width ?? 0
+    height: screen?.height ?? 0
     clip: true
 
     WallContent {

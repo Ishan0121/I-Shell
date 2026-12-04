@@ -298,9 +298,13 @@ Singleton {
                 property string passwordCommand: ""   // prints the password; empty = the systemd-creds file from `i-shell-calendar set-password`
                 property list<string> collections: []   // calendar names to show; empty = all of them
                 property string todoList: ""   // calendar that takes new tasks; empty = the first one accepting tasks
+                property string googleIcsUrl: ""   // legacy single Google Calendar iCal URL
+                property list<string> googleIcsUrls: []   // Google Calendar secret/public iCal (.ics) URLs
                 property int refreshMinutes: 10
                 property int upcomingDays: 7
                 property int doneDays: 7   // completed tasks stay listed this long
+                property bool notifications: true
+                property int reminderMinutes: 10
             }
             property JsonObject notifications: JsonObject {
                 property int lowTimeout: 3500

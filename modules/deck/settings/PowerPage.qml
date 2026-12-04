@@ -140,10 +140,63 @@ Item {
                     }
                 }
             }
-            Lbl {
-                topPadding: 12
+            Item {
+                width: 1
+                height: 24
                 visible: Battery.laptop
-                text: `BATTERY ${Battery.percent}%`
+            }
+            Sub {
+                visible: Battery.laptop
+                width: parent.width
+                en: "BATTERY ANALYTICS"
+                zh: "電池資訊"
+                extra: `${Battery.percent}% · ${UPower.onBattery ? "ON BATTERY" : "AC POWER"}`
+            }
+            Repeater {
+                model: Battery.laptop ? [
+                    ["POWER DRAW", `${Battery.watts > 0.05 ? Battery.watts.toFixed(1) + " W" : (Battery.voltageV > 0 ? Battery.voltageV.toFixed(2) + " V" : "—")} · ${UPower.onBattery ? "DISCHARGING" : (Battery.watts > 0.1 ? "CHARGING" : "AC / IDLE")}`],
+                    ["ESTIMATE", UPower.onBattery ? (Battery.effectiveTimeToEmpty > 0 ? `${Battery.formatDuration(Battery.effectiveTimeToEmpty)} LEFT` : "AWAITING DRAIN SAMPLE") : (Battery.effectiveTimeToFull > 0 ? `${Battery.formatDuration(Battery.effectiveTimeToFull)} TO FULL` : "CHARGED / AC")],
+                    ["CAPACITY", `${Battery.energyWh.toFixed(1)} / ${Battery.capacityWh.toFixed(1)} WH`],
+                    ["HEALTH", `${Battery.healthPercent >= 0 ? Battery.healthPercent + "%" : "—"}${Battery.cycleCount > 0 ? " · " + Battery.cycleCount + " CYCLES" : " · CYCLES N/A"}`]
+                ] : []
+
+                KV {
+                    required property var modelData
+                    width: (root.width - 48) / 2
+                    k: modelData[0]
+                    v: modelData[1]
+                }
+            }
+            Flow {
+                visible: Battery.laptop && Battery.thresholdSupported
+                width: parent.width
+                topPadding: 12
+                spacing: 8
+
+                Lbl {
+                    height: 32
+                    verticalAlignment: Text.AlignVCenter
+                    text: "CHARGE LIMIT:"
+                    color: Tokens.mute
+                    size: 9
+                }
+                Repeater {
+                    model: [60, 80, 90, 100]
+
+                    Btn {
+                        required property int modelData
+                        text: `${modelData}%`
+                        picked: Battery.chargeThreshold === modelData
+                        onClicked: Battery.setChargeThreshold(modelData)
+                    }
+                }
+            }
+            Lbl {
+                visible: Battery.laptop && !Battery.thresholdSupported
+                topPadding: 10
+                text: "CHARGE THRESHOLD NOT EXPOSED BY KERNEL / BIOS"
+                color: Tokens.mute
+                size: 9
             }
         }
 

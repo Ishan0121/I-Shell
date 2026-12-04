@@ -26,6 +26,7 @@ import "modules/localsend"
 import "modules/hud"
 
 ShellRoot {
+    StartupReveal {}
     Lock {}
     NotifPopups {}
     ToastOverlay {}

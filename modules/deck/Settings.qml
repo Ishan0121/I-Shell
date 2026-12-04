@@ -23,7 +23,7 @@ Item {
         { label: "Night Light & Temperature", section: "display", sub: "OUTPUT CONTROL", kw: "night light blue filter warmth" },
         { label: "HDR & Monitor Scaling", section: "display", sub: "OUTPUT CONTROL", kw: "hdr display monitor resolution scale" },
         { label: "Brightness & External DDC", section: "display", sub: "OUTPUT CONTROL", kw: "brightness backlight ddc external" },
-        { label: "OSD Size & Target Display", section: "bar", sub: "OSD", kw: "osd overlay display active minimal normal large" },
+        { label: "OSD Size & Target Display", section: "hud", sub: "OSD", kw: "osd overlay display active minimal normal large" },
         { label: "Output Sink & Volume Overdrive", section: "audio", sub: "OUTPUT", kw: "volume audio speaker sink mic overdrive" },
         { label: "Cava Spectrum Visualizer", section: "audio", sub: "MIXER", kw: "cava spectrum visualizer audio" },
         { label: "Wi-Fi Networks & Radar", section: "network", sub: "", kw: "wifi network wireless ssid radar" },
@@ -39,11 +39,12 @@ Item {
         { label: "Notification Rules & Sounds", section: "notifications", sub: "FILTER RULES", kw: "notification rules mute hide block sound volume" },
         { label: "Rail Edge, Auto-hide & Content", section: "bar", sub: "RAIL", kw: "bar rail edge pin autohide content buttons rows" },
         { label: "12-Hour / 24-Hour Clock & Launcher", section: "bar", sub: "CLOCK & LAUNCHER", kw: "12 hour 24 hour time clock am pm launcher fuzzy" },
-        { label: "Corner HUD, Fade & Auto-hide", section: "bar", sub: "CORNER HUD", kw: "hud corner minimal gauge fade hover peek opacity" },
-        { label: "Edge Ruler, Micro Notch & Hairline", section: "bar", sub: "EDGE RULER", kw: "ruler battery ticks binary bcd notch hairline meter" },
+        { label: "Corner HUD, Fade & Auto-hide", section: "hud", sub: "CORNER HUD", kw: "hud corner minimal gauge fade hover peek opacity" },
+        { label: "Edge Ruler, Micro Notch & Hairline", section: "hud", sub: "EDGE RULER", kw: "ruler battery ticks binary bcd notch hairline meter" },
         { label: "Power Profile & Keep Awake", section: "power", sub: "PROFILE", kw: "power profile performance balanced saver awake idle joystick gamepad" },
         { label: "Idle Lock & Suspend Timeouts", section: "power", sub: "IDLE", kw: "idle lock sleep suspend battery" },
-        { label: "Telemetry, Lyrics & Calendar", section: "system", sub: "SERVICES & PREFERENCES", kw: "telemetry interval lyrics lrclib calendar screenshots" },
+        { label: "Calendar, Google iCal & Reminders", section: "services", sub: "CALENDAR & SYNC", kw: "calendar google ics birthday holiday notifications reminder" },
+        { label: "Telemetry & Synced Lyrics", section: "services", sub: "MEDIA & TELEMETRY", kw: "telemetry interval lyrics lrclib" },
         { label: "Launcher Prefixes & Keybinds", section: "system", sub: "SHELL", kw: "launcher prefix search voxtype kgrid hyprland" },
         { label: "Quickshell Logs & Warnings", section: "logs", sub: "QUICKSHELL LOGS", kw: "logs warnings info error debug console output" }
     ]
@@ -122,7 +123,9 @@ Item {
         ["wallhaven", "wallpaper", "WALLHAVEN", "桌布"],
         ["notifications", "notifications", "NOTIFICATIONS", "通知"],
         ["bar", "view_sidebar", "BAR", "側欄"],
+        ["hud", "speed", "HUD & OSD", "螢幕資訊"],
         ["power", "bolt", "POWER", "電源"],
+        ["services", "hub", "SERVICES", "服務"],
         ["system", "memory", "SYSTEM", "系統"],
         ["logs", "terminal", "LOGS", "日誌"]
     ]

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import "../../../config"
 import "../../../services"
 import "../../../ui"
@@ -87,6 +88,7 @@ Item {
             Rectangle {
                 width: Math.max(220, Math.min(540, root.width - 220))
                 height: 34
+                clip: true
                 color: Tokens.surface2
                 border.width: 1
                 border.color: qInput.activeFocus ? Tokens.accent : Tokens.line2
@@ -264,6 +266,7 @@ Item {
                     Rectangle {
                         width: Math.max(200, Math.min(340, keyPromptCol.width - 280))
                         height: 32
+                        clip: true
                         color: Tokens.surface
                         border.width: 1
                         border.color: keyInput.activeFocus ? Tokens.accent : Tokens.line2
@@ -540,7 +543,43 @@ Item {
             width: parent.width
             en: "RESULTS"
             zh: "搜尋結果"
-            extra: Wallhaven.loading ? "LOADING..." : `${Wallhaven.results.length} SHOWN · CLICK TO APPLY`
+            extra: Wallhaven.loading ? "LOADING..." : `${Wallhaven.results.length} SHOWN · CLICK TO APPLY${Wallhaven.targetScreen ? " (" + Wallhaven.targetScreen + ")" : ""}`
+        }
+
+        Flow {
+            visible: Quickshell.screens.length > 1
+            width: parent.width
+            topPadding: 10
+            spacing: 8
+
+            Lbl {
+                height: 32
+                verticalAlignment: Text.AlignVCenter
+                text: "TARGET DISPLAY:"
+                color: Tokens.mute
+                size: 9
+            }
+            Btn {
+                text: "ALL DISPLAYS"
+                picked: Wallhaven.targetScreen === ""
+                onClicked: Wallhaven.targetScreen = ""
+            }
+            Repeater {
+                model: Quickshell.screens
+
+                Btn {
+                    required property var modelData
+                    text: modelData.name
+                    picked: Wallhaven.targetScreen === modelData.name
+                    onClicked: Wallhaven.targetScreen = modelData.name
+                }
+            }
+            Btn {
+                visible: Wallhaven.targetScreen !== "" && Boolean(Wallpaper.perMonitor[Wallhaven.targetScreen])
+                text: "RESET TO DEFAULT"
+                icon: "restart_alt"
+                onClicked: Wallpaper.clearFor(Wallhaven.targetScreen)
+            }
         }
 
         // Error state
@@ -695,7 +734,7 @@ Item {
                     HoverHandler { id: whHov }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: Wallhaven.downloadAndApply(whCard.modelData)
+                        onClicked: Wallhaven.downloadAndApply(whCard.modelData, Wallhaven.targetScreen)
                     }
                 }
             }

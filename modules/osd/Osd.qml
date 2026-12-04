@@ -32,8 +32,8 @@ Variants {
         readonly property string targetPref: Config.osd.displayTarget || "active"
         readonly property bool focused: targetPref === "all"
             || (targetPref === "active"
-                ? (focusedScreen !== "" ? (modelData.name === focusedScreen) : (Compositor.monitorFor(modelData)?.focused ?? false))
-                : modelData.name === targetPref)
+                ? (focusedScreen !== "" ? ((modelData?.name ?? "") === focusedScreen) : (Compositor.monitorFor(modelData)?.focused ?? false))
+                : (modelData?.name ?? "") === targetPref)
         readonly property string position: Config.osd.position || "bottom-center"
         readonly property bool atTop: position.startsWith("top")
         readonly property bool atLeft: position.endsWith("left")
