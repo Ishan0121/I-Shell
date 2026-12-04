@@ -1,2 +1,5 @@
 module hud
 CornerHud 1.0 CornerHud.qml
+EdgeRuler 1.0 EdgeRuler.qml
+MicroNotch 1.0 MicroNotch.qml
+HairlineMeter 1.0 HairlineMeter.qml

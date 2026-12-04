@@ -37,11 +37,15 @@ Item {
         { label: "Desktop Widgets", section: "appearance", sub: "DESKTOP WIDGETS", kw: "desktop widgets clock weather media stats visualizer" },
         { label: "Notification Position, Width & Timeout", section: "notifications", sub: "LAYOUT", kw: "notification popup position width timeout history target display" },
         { label: "Notification Rules & Sounds", section: "notifications", sub: "FILTER RULES", kw: "notification rules mute hide block sound volume" },
-        { label: "Rail Edge, Auto-hide & Modules", section: "bar", sub: "RAIL", kw: "bar rail edge left right top bottom pin autohide" },
+        { label: "Rail Edge, Auto-hide & Content", section: "bar", sub: "RAIL", kw: "bar rail edge pin autohide content buttons rows" },
+        { label: "12-Hour / 24-Hour Clock & Launcher", section: "bar", sub: "CLOCK & LAUNCHER", kw: "12 hour 24 hour time clock am pm launcher fuzzy" },
+        { label: "Corner HUD, Fade & Auto-hide", section: "bar", sub: "CORNER HUD", kw: "hud corner minimal gauge fade hover peek opacity" },
+        { label: "Edge Ruler, Micro Notch & Hairline", section: "bar", sub: "EDGE RULER", kw: "ruler battery ticks binary bcd notch hairline meter" },
         { label: "Power Profile & Keep Awake", section: "power", sub: "PROFILE", kw: "power profile performance balanced saver awake idle joystick gamepad" },
         { label: "Idle Lock & Suspend Timeouts", section: "power", sub: "IDLE", kw: "idle lock sleep suspend battery" },
         { label: "Telemetry, Lyrics & Calendar", section: "system", sub: "SERVICES & PREFERENCES", kw: "telemetry interval lyrics lrclib calendar screenshots" },
-        { label: "Launcher Prefixes & Keybinds", section: "system", sub: "SHELL", kw: "launcher prefix search voxtype kgrid hyprland" }
+        { label: "Launcher Prefixes & Keybinds", section: "system", sub: "SHELL", kw: "launcher prefix search voxtype kgrid hyprland" },
+        { label: "Quickshell Logs & Warnings", section: "logs", sub: "QUICKSHELL LOGS", kw: "logs warnings info error debug console output" }
     ]
 
     readonly property var searchMatches: {
@@ -119,7 +123,8 @@ Item {
         ["notifications", "notifications", "NOTIFICATIONS", "通知"],
         ["bar", "view_sidebar", "BAR", "側欄"],
         ["power", "bolt", "POWER", "電源"],
-        ["system", "memory", "SYSTEM", "系統"]
+        ["system", "memory", "SYSTEM", "系統"],
+        ["logs", "terminal", "LOGS", "日誌"]
     ]
     readonly property real navW: Math.round(Math.min(360, Math.max(260, width * 0.22)))
     readonly property real px: 48 + navW + 48
@@ -539,7 +544,7 @@ Item {
         Flickable {
             id: pageScroll
 
-            readonly property bool fixedPage: root.sections[root.sel][0] === "network" || root.sections[root.sel][0] === "bluetooth"
+            readonly property bool fixedPage: root.sections[root.sel][0] === "network" || root.sections[root.sel][0] === "bluetooth" || root.sections[root.sel][0] === "logs"
             readonly property real pageContentH: {
                 if (!body.item || fixedPage)
                     return height;

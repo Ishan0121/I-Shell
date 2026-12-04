@@ -163,7 +163,7 @@ Singleton {
     }
 
     function _pushHistory(dir: string, label: string, detail: string): void {
-        const entry = { dir, label, detail, time: Qt.formatTime(new Date(), "HH:mm") };
+        const entry = { dir, label, detail, time: Config.formatTime(new Date()) };
         history = [entry, ...history].slice(0, 20);
     }
 

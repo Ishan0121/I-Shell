@@ -17,9 +17,12 @@ PanelWindow {
     readonly property bool hasFullscreen: onScreen.workspace?.hasFullscreen ?? false
     property bool hasWindows: false
     readonly property list<string> items: Config.hud.items
-    readonly property bool shown: Config.hud.enabled && isActiveDisplay && !hasFullscreen && items.length > 0 && (!Config.hud.hideOnEmptyDesktop || hasWindows)
+    property bool faded: false
+    property bool peekActive: true
+    readonly property bool shown: Config.hud.enabled && isActiveDisplay && !hasFullscreen && items.length > 0 && (!Config.hud.hideOnEmptyDesktop || hasWindows) && ((Config.hud.autoHideSeconds ?? 0) <= 0 || peekActive)
     readonly property string pos: Config.hud.position || "top-right"
     readonly property bool isTop: pos.startsWith("top")
+    readonly property bool isLeft: pos.endsWith("left")
     readonly property bool isRight: pos.endsWith("right")
     readonly property real op: Math.max(0, Math.min(1, Config.hud.opacity ?? 0.72))
     readonly property int margin: Theme.frame ? Config.borderThickness : 0
@@ -61,7 +64,40 @@ PanelWindow {
 
     Connections {
         target: onScreen
-        function onWorkspaceChanged(): void { Qt.callLater(root.refreshWindows); }
+        function onWorkspaceChanged(): void {
+            Qt.callLater(root.refreshWindows);
+            root.triggerPeek();
+        }
+    }
+
+    onIsActiveDisplayChanged: {
+        if (isActiveDisplay)
+            triggerPeek();
+    }
+
+    function triggerPeek(): void {
+        if ((Config.hud.autoHideSeconds ?? 0) > 0) {
+            peekActive = true;
+            peekTimer.restart();
+        }
+    }
+
+    Timer {
+        id: peekTimer
+
+        interval: Math.max(1000, (Config.hud.autoHideSeconds ?? 0) * 1000)
+        onTriggered: root.peekActive = false
+    }
+
+    Timer {
+        id: fadeTimer
+
+        interval: 1800
+        onTriggered: root.faded = false
+    }
+
+    Region {
+        id: emptyMask
     }
 
     MonitorWorkspace {
@@ -82,19 +118,19 @@ PanelWindow {
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     color: "transparent"
-    mask: Region {}
+    mask: (!Config.hud.fadeOnHover || root.faded) ? emptyMask : null
 
     anchors {
         top: isTop
         bottom: !isTop
-        left: !isRight
+        left: isLeft
         right: isRight
     }
 
     margins {
         top: isTop ? margin : 0
         bottom: !isTop ? margin : 0
-        left: !isRight ? margin : 0
+        left: isLeft ? margin : 0
         right: isRight ? margin : 0
     }
 
@@ -105,12 +141,22 @@ PanelWindow {
         id: strip
 
         y: root.shown ? 0 : (root.isTop ? -8 : 8)
-        opacity: root.shown ? 1 : 0
+        opacity: !root.shown ? 0 : (root.faded ? 0.08 : 1)
         implicitWidth: row.implicitWidth + 20
         implicitHeight: 30
         color: Tokens.alpha(Tokens.surface, root.op)
         border.width: root.op > 0.04 ? 1 : 0
         border.color: Tokens.alpha(Tokens.line2, Math.min(1, root.op + 0.18))
+
+        HoverHandler {
+            enabled: Config.hud.fadeOnHover && root.shown && !root.faded
+            onHoveredChanged: {
+                if (hovered) {
+                    root.faded = true;
+                    fadeTimer.restart();
+                }
+            }
+        }
 
         Behavior on opacity {
             NumberAnimation {
@@ -356,7 +402,7 @@ PanelWindow {
                         id: timeLbl
 
                         anchors.centerIn: parent
-                        text: `${String(clock.hours).padStart(2, "0")}:${String(clock.minutes).padStart(2, "0")}`
+                        text: Config.formatTime(clock.date)
                         color: Tokens.invFg
                         font.family: Tokens.mono
                         font.weight: Tokens.bold

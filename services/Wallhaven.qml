@@ -9,6 +9,9 @@ import "../config"
 Singleton {
     id: root
 
+    readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/i-shell`
+    readonly property string keyPath: `${stateDir}/wallhaven.key`
+
     property var results: []
     property bool loading: false
     property string downloadingId: ""
@@ -17,6 +20,7 @@ Singleton {
     property int lastPage: 1
     property int total: 0
     property string error: ""
+    property string seed: ""
 
     // Full Wallhaven API v1 filter state
     property bool catGeneral: true
@@ -31,10 +35,76 @@ Singleton {
     property string atleast: "1920x1080"   // "" | 1920x1080 | 2560x1440 | 3840x2160
     property string ratios: ""             // "" | 16x9 | 16x10 | 21x9 | 32x9 | 9x16 | 1x1
     property string colors: ""             // "" or 6-char hex without #
-    property string apiKey: ""             // optional Wallhaven API key (needed for NSFW)
+    property string apiKey: ""             // persisted Wallhaven API key (needed for NSFW)
+    readonly property bool hasApiKey: apiKey.trim() !== ""
+
+    property int _reqSeq: 0
+    property var _activeXhr: null
+
+    signal searchSucceeded()
+    signal authRequired(string message)
+
+    function setApiKey(key: string): void {
+        const trimmed = String(key ?? "").trim();
+        apiKey = trimmed;
+        Quickshell.execDetached([
+            "sh", "-c",
+            'mkdir -p "$1" && umask 077 && printf "%s" "$2" > "$3"',
+            "_", stateDir, trimmed, keyPath
+        ]);
+    }
+
+    function clearApiKey(): void {
+        setApiKey("");
+        if (purNsfw)
+            purNsfw = false;
+    }
+
+    function toggleCategory(which: string): void {
+        if (which === "general") {
+            if (catGeneral && !catAnime && !catPeople)
+                return;
+            catGeneral = !catGeneral;
+        } else if (which === "anime") {
+            if (catAnime && !catGeneral && !catPeople)
+                return;
+            catAnime = !catAnime;
+        } else if (which === "people") {
+            if (catPeople && !catGeneral && !catAnime)
+                return;
+            catPeople = !catPeople;
+        }
+        search(query, 1);
+    }
+
+    function togglePurity(which: string): void {
+        if (which === "sfw") {
+            if (purSfw && !purSketchy && !purNsfw)
+                return;
+            purSfw = !purSfw;
+        } else if (which === "sketchy") {
+            if (purSketchy && !purSfw && !purNsfw)
+                return;
+            purSketchy = !purSketchy;
+        } else if (which === "nsfw") {
+            if (purNsfw) {
+                if (!purSfw && !purSketchy)
+                    purSfw = true;
+                purNsfw = false;
+            } else {
+                if (!hasApiKey) {
+                    authRequired("API KEY REQUIRED FOR NSFW");
+                    return;
+                }
+                purNsfw = true;
+            }
+        }
+        search(query, 1);
+    }
 
     function resetFilters(): void {
         query = "";
+        seed = "";
         catGeneral = true;
         catAnime = true;
         catPeople = true;
@@ -51,8 +121,32 @@ Singleton {
     }
 
     function search(q = query, p = 1): void {
-        query = q.trim();
+        query = String(q ?? "").trim();
         page = Math.max(1, p);
+        if (page === 1 || sorting !== "random")
+            seed = "";
+
+        if (!catGeneral && !catAnime && !catPeople)
+            catGeneral = true;
+        if (!purSfw && !purSketchy && !purNsfw)
+            purSfw = true;
+
+        if (purNsfw && !hasApiKey) {
+            purNsfw = false;
+            loading = false;
+            error = "API KEY REQUIRED FOR NSFW";
+            authRequired(error);
+            return;
+        }
+
+        if (_activeXhr) {
+            try {
+                _activeXhr.abort();
+            } catch (e) {}
+            _activeXhr = null;
+        }
+
+        const seq = ++_reqSeq;
         loading = true;
         error = "";
 
@@ -60,49 +154,80 @@ Singleton {
         const pur = `${purSfw ? 1 : 0}${purSketchy ? 1 : 0}${purNsfw ? 1 : 0}`;
         const params = [
             `q=${encodeURIComponent(query)}`,
-            `categories=${cats === "000" ? "111" : cats}`,
-            `purity=${pur === "000" ? "100" : pur}`,
+            `categories=${cats}`,
+            `purity=${pur}`,
             `sorting=${sorting}`,
             `order=${order}`,
             `page=${page}`
         ];
         if (sorting === "toplist")
             params.push(`topRange=${topRange}`);
+        if (sorting === "random" && seed !== "" && page > 1)
+            params.push(`seed=${encodeURIComponent(seed)}`);
         if (atleast !== "")
             params.push(`atleast=${atleast}`);
         if (ratios !== "")
             params.push(`ratios=${ratios}`);
         if (colors !== "")
             params.push(`colors=${colors}`);
-        if (apiKey.trim() !== "")
+        if (hasApiKey)
             params.push(`apikey=${encodeURIComponent(apiKey.trim())}`);
 
         const xhr = new XMLHttpRequest();
+        _activeXhr = xhr;
         const url = `https://wallhaven.cc/api/v1/search?${params.join("&")}`;
         xhr.open("GET", url);
-        xhr.onreadystatechange = () => {
-            if (xhr.readyState !== XMLHttpRequest.DONE)
+        xhr.timeout = 15000;
+        xhr.ontimeout = () => {
+            if (seq !== _reqSeq)
                 return;
+            _activeXhr = null;
+            loading = false;
+            error = "REQUEST TIMED OUT";
+        };
+        xhr.onerror = () => {
+            if (seq !== _reqSeq)
+                return;
+            _activeXhr = null;
+            loading = false;
+            error = "NETWORK ERROR";
+        };
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState !== XMLHttpRequest.DONE || seq !== _reqSeq)
+                return;
+            _activeXhr = null;
             loading = false;
             if (xhr.status >= 200 && xhr.status < 300) {
                 try {
                     const data = JSON.parse(xhr.responseText);
                     lastPage = Math.max(1, data.meta?.last_page ?? 1);
                     total = data.meta?.total ?? (data.data ?? []).length;
+                    if (sorting === "random" && data.meta?.seed)
+                        seed = String(data.meta.seed);
                     results = (data.data ?? []).map(w => ({
                         id: w.id,
                         thumb: w.thumbs?.large ?? w.thumbs?.small ?? "",
                         url: w.path,
+                        shortUrl: w.short_url ?? `https://wallhaven.cc/w/${w.id}`,
                         resolution: w.resolution ?? "",
                         category: w.category ?? "",
                         purity: w.purity ?? "sfw",
                         fileSize: w.file_size ?? 0
                     }));
+                    searchSucceeded();
                 } catch (e) {
-                    error = "Failed to parse Wallhaven response";
+                    error = "FAILED TO PARSE RESPONSE";
                 }
-            } else {
-                error = xhr.status === 401 ? "API KEY REQUIRED FOR NSFW" : `HTTP ${xhr.status || "offline"}`;
+            } else if (xhr.status === 401) {
+                const msg = hasApiKey ? "INVALID API KEY (401)" : "API KEY REQUIRED FOR NSFW";
+                error = msg;
+                if (purNsfw)
+                    purNsfw = false;
+                authRequired(msg);
+            } else if (xhr.status === 429) {
+                error = "RATE LIMITED (429) · WAIT A MOMENT";
+            } else if (xhr.status !== 0) {
+                error = `HTTP ${xhr.status}`;
             }
         };
         xhr.send();
@@ -116,6 +241,11 @@ Singleton {
     function prevPage(): void {
         if (!loading && page > 1)
             search(query, page - 1);
+    }
+
+    function openInBrowser(item): void {
+        if (item && item.shortUrl)
+            Qt.openUrlExternally(item.shortUrl);
     }
 
     function _resolveDir(): string {
@@ -141,8 +271,32 @@ Singleton {
         const dir = _resolveDir();
         const dest = `${dir}/wallhaven-${safeId}.${ext}`;
         dlProc.dest = dest;
-        dlProc.command = ["sh", "-c", 'mkdir -p "$1" && curl -fsSL "$2" -o "$3"', "_", dir, item.url, dest];
+        dlProc.command = [
+            "sh", "-c",
+            'mkdir -p "$1" && ([ -s "$3" ] || curl -fsSL "$2" -o "$3")',
+            "_", dir, item.url, dest
+        ];
         dlProc.running = true;
+    }
+
+    Process {
+        id: dirProc
+
+        command: ["mkdir", "-p", root.stateDir]
+        running: true
+        onExited: keyFile.path = root.keyPath
+    }
+
+    FileView {
+        id: keyFile
+
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            const k = text().trim();
+            if (k !== "" && root.apiKey === "")
+                root.apiKey = k;
+        }
     }
 
     Process {

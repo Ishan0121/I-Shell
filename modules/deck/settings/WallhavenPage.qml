@@ -1,23 +1,76 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import "../../../config"
 import "../../../services"
 import "../../../ui"
 
 // Dedicated Wallhaven browser & filter page: categories, purity (SFW/Sketchy/NSFW),
-// sorting, top-range, resolution, aspect ratios, color swatches, API key, and pagination.
+// sorting, top-range, resolution, aspect ratios, color swatches, on-demand API key, and pagination.
 Item {
     id: root
+
+    property bool showKeyBox: false
+    property bool pendingNsfw: false
+    property bool revealKey: false
+    property string keyPromptMsg: ""
+
+    function submitApiKey(): void {
+        const trimmed = keyInput.text.trim();
+        if (trimmed === "") {
+            keyPromptMsg = "ENTER A VALID API KEY";
+            keyInput.forceActiveFocus();
+            return;
+        }
+        keyPromptMsg = "";
+        Wallhaven.setApiKey(trimmed);
+        if (pendingNsfw || !Wallhaven.purNsfw)
+            Wallhaven.purNsfw = true;
+        Wallhaven.search(qInput.text, 1);
+    }
+
+    function formatBytes(bytes: int): string {
+        if (!bytes || bytes <= 0)
+            return "";
+        if (bytes >= 1048576)
+            return `${(bytes / 1048576).toFixed(1)} MB`;
+        return `${Math.round(bytes / 1024)} KB`;
+    }
 
     Component.onCompleted: {
         if (Wallhaven.results.length === 0 && !Wallhaven.loading)
             Wallhaven.search(Wallhaven.query, 1);
     }
 
+    Connections {
+        target: Wallhaven
+
+        function onQueryChanged(): void {
+            if (qInput.text !== Wallhaven.query)
+                qInput.text = Wallhaven.query;
+        }
+
+        function onAuthRequired(message: string): void {
+            root.pendingNsfw = true;
+            root.keyPromptMsg = message;
+            root.showKeyBox = true;
+            if (keyInput.text !== Wallhaven.apiKey)
+                keyInput.text = Wallhaven.apiKey;
+            Qt.callLater(() => keyInput.forceActiveFocus());
+        }
+
+        function onSearchSucceeded(): void {
+            root.showKeyBox = false;
+            root.pendingNsfw = false;
+            root.keyPromptMsg = "";
+        }
+    }
+
     Column {
         width: parent.width
         spacing: 0
 
-        // Search & API Key bar
+        // Search bar
         Sub {
             width: parent.width
             en: "SEARCH & QUERY"
@@ -32,7 +85,7 @@ Item {
             spacing: 8
 
             Rectangle {
-                width: Math.max(220, Math.min(460, root.width - 260))
+                width: Math.max(220, Math.min(540, root.width - 220))
                 height: 34
                 color: Tokens.surface2
                 border.width: 1
@@ -74,38 +127,6 @@ Item {
                     Wallhaven.resetFilters();
                 }
             }
-
-            Rectangle {
-                width: 210
-                height: 34
-                color: Tokens.surface2
-                border.width: 1
-                border.color: keyInput.activeFocus ? Tokens.accent : Tokens.line2
-
-                TextInput {
-                    id: keyInput
-
-                    anchors.fill: parent
-                    anchors.margins: 8
-                    verticalAlignment: TextInput.AlignVCenter
-                    echoMode: TextInput.Password
-                    color: Tokens.fg
-                    font.family: Tokens.mono
-                    font.pixelSize: 11
-                    text: Wallhaven.apiKey
-                    onTextChanged: Wallhaven.apiKey = text
-                    onAccepted: Wallhaven.search(qInput.text, 1)
-
-                    Lbl {
-                        anchors.fill: parent
-                        verticalAlignment: Text.AlignVCenter
-                        visible: !keyInput.text
-                        text: "API KEY (FOR NSFW)"
-                        color: Tokens.mute
-                        size: 9
-                    }
-                }
-            }
         }
 
         // Categories & Purity side by side
@@ -130,26 +151,17 @@ Item {
                     Btn {
                         text: "GENERAL"
                         picked: Wallhaven.catGeneral
-                        onClicked: {
-                            Wallhaven.catGeneral = !Wallhaven.catGeneral;
-                            Wallhaven.search(qInput.text, 1);
-                        }
+                        onClicked: Wallhaven.toggleCategory("general")
                     }
                     Btn {
                         text: "ANIME"
                         picked: Wallhaven.catAnime
-                        onClicked: {
-                            Wallhaven.catAnime = !Wallhaven.catAnime;
-                            Wallhaven.search(qInput.text, 1);
-                        }
+                        onClicked: Wallhaven.toggleCategory("anime")
                     }
                     Btn {
                         text: "PEOPLE"
                         picked: Wallhaven.catPeople
-                        onClicked: {
-                            Wallhaven.catPeople = !Wallhaven.catPeople;
-                            Wallhaven.search(qInput.text, 1);
-                        }
+                        onClicked: Wallhaven.toggleCategory("people")
                     }
                 }
             }
@@ -171,25 +183,158 @@ Item {
                     Btn {
                         text: "SFW"
                         picked: Wallhaven.purSfw
-                        onClicked: {
-                            Wallhaven.purSfw = !Wallhaven.purSfw;
-                            Wallhaven.search(qInput.text, 1);
-                        }
+                        onClicked: Wallhaven.togglePurity("sfw")
                     }
                     Btn {
                         text: "SKETCHY"
                         picked: Wallhaven.purSketchy
-                        onClicked: {
-                            Wallhaven.purSketchy = !Wallhaven.purSketchy;
-                            Wallhaven.search(qInput.text, 1);
-                        }
+                        onClicked: Wallhaven.togglePurity("sketchy")
                     }
                     Btn {
                         text: "NSFW"
                         picked: Wallhaven.purNsfw
+                        onClicked: Wallhaven.togglePurity("nsfw")
+                    }
+                    Btn {
+                        visible: Wallhaven.hasApiKey
+                        text: ""
+                        icon: "key"
+                        picked: root.showKeyBox
                         onClicked: {
-                            Wallhaven.purNsfw = !Wallhaven.purNsfw;
-                            Wallhaven.search(qInput.text, 1);
+                            root.showKeyBox = !root.showKeyBox;
+                            root.pendingNsfw = false;
+                            root.keyPromptMsg = "";
+                            if (root.showKeyBox) {
+                                keyInput.text = Wallhaven.apiKey;
+                                Qt.callLater(() => keyInput.forceActiveFocus());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // On-demand API key prompt (only shown when NSFW is clicked without a key, auth fails, or user clicks the key button)
+        Rectangle {
+            visible: root.showKeyBox
+            width: parent.width
+            height: keyPromptCol.implicitHeight + 24
+            color: Tokens.surface2
+            border.width: 1
+            border.color: root.keyPromptMsg !== "" ? Tokens.warn : Tokens.accent
+
+            Column {
+                id: keyPromptCol
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 12
+                spacing: 10
+
+                Row {
+                    width: parent.width
+                    spacing: 8
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "key"
+                        font.pixelSize: 16
+                        color: root.keyPromptMsg !== "" ? Tokens.warn : Tokens.accent
+                    }
+                    Lbl {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.keyPromptMsg !== "" ? root.keyPromptMsg : "WALLHAVEN API KEY"
+                        color: root.keyPromptMsg !== "" ? Tokens.warn : Tokens.fg
+                        font.weight: Font.DemiBold
+                        size: 10
+                    }
+                    Lbl {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "· wallhaven.cc/settings/account"
+                        color: Tokens.mute
+                        size: 9
+                    }
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 8
+
+                    Rectangle {
+                        width: Math.max(200, Math.min(340, keyPromptCol.width - 280))
+                        height: 32
+                        color: Tokens.surface
+                        border.width: 1
+                        border.color: keyInput.activeFocus ? Tokens.accent : Tokens.line2
+
+                        TextInput {
+                            id: keyInput
+
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 32
+                            anchors.topMargin: 4
+                            anchors.bottomMargin: 4
+                            verticalAlignment: TextInput.AlignVCenter
+                            echoMode: root.revealKey ? TextInput.Normal : TextInput.Password
+                            color: Tokens.fg
+                            font.family: Tokens.mono
+                            font.pixelSize: 11
+                            text: Wallhaven.apiKey
+                            onAccepted: root.submitApiKey()
+
+                            Lbl {
+                                anchors.fill: parent
+                                verticalAlignment: Text.AlignVCenter
+                                visible: !keyInput.text
+                                text: "PASTE WALLHAVEN API KEY..."
+                                color: Tokens.mute
+                                size: 9
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: 30
+                            onClicked: root.revealKey = !root.revealKey
+
+                            Icon {
+                                anchors.centerIn: parent
+                                text: root.revealKey ? "visibility_off" : "visibility"
+                                font.pixelSize: 15
+                                color: Tokens.mute
+                            }
+                        }
+                    }
+
+                    Btn {
+                        text: "SAVE & APPLY"
+                        icon: "check"
+                        primary: true
+                        onClicked: root.submitApiKey()
+                    }
+                    Btn {
+                        visible: Wallhaven.hasApiKey
+                        text: "CLEAR"
+                        icon: "delete"
+                        onClicked: {
+                            keyInput.text = "";
+                            Wallhaven.clearApiKey();
+                            root.showKeyBox = false;
+                            root.pendingNsfw = false;
+                            root.keyPromptMsg = "";
+                        }
+                    }
+                    Btn {
+                        text: "CANCEL"
+                        icon: "close"
+                        onClicked: {
+                            root.showKeyBox = false;
+                            root.pendingNsfw = false;
+                            root.keyPromptMsg = "";
                         }
                     }
                 }
@@ -398,6 +543,60 @@ Item {
             extra: Wallhaven.loading ? "LOADING..." : `${Wallhaven.results.length} SHOWN · CLICK TO APPLY`
         }
 
+        // Error state
+        Rectangle {
+            visible: Wallhaven.error !== ""
+            width: parent.width
+            height: 44
+            color: Tokens.surface2
+            border.width: 1
+            border.color: Tokens.warn
+
+            Row {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 10
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "warning"
+                    font.pixelSize: 16
+                    color: Tokens.warn
+                }
+                Lbl {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Wallhaven.error
+                    color: Tokens.warn
+                    size: 10
+                }
+                Item { width: 1; height: 1 }
+                Btn {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "RETRY"
+                    icon: "refresh"
+                    onClicked: Wallhaven.search(qInput.text, Wallhaven.page)
+                }
+            }
+        }
+
+        // Loading / Empty state
+        Rectangle {
+            visible: Wallhaven.error === "" && Wallhaven.results.length === 0
+            width: parent.width
+            height: 80
+            color: Tokens.surface2
+            border.width: 1
+            border.color: Tokens.line
+
+            Lbl {
+                anchors.centerIn: parent
+                text: Wallhaven.loading ? "SEARCHING WALLHAVEN..." : "NO WALLPAPERS MATCH CURRENT FILTERS"
+                color: Tokens.mute
+                size: 10
+            }
+        }
+
         Flow {
             visible: Wallhaven.results.length > 0
             topPadding: 14
@@ -412,6 +611,8 @@ Item {
 
                     required property var modelData
                     readonly property bool downloading: Wallhaven.downloadingId === modelData.id
+                    readonly property string purityStr: String(modelData.purity || "sfw").toUpperCase()
+                    readonly property string sizeStr: root.formatBytes(modelData.fileSize)
 
                     width: Math.max(150, Math.floor((parent.width - 30) / 4))
                     height: Math.round(width * 0.5625)
@@ -427,6 +628,51 @@ Item {
                         asynchronous: true
                     }
 
+                    // Purity badge
+                    Rectangle {
+                        visible: whCard.purityStr !== "SFW"
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: 6
+                        width: purLbl.implicitWidth + 10
+                        height: 18
+                        color: whCard.purityStr === "NSFW" ? "#cc2244" : Tokens.warn
+
+                        Lbl {
+                            id: purLbl
+                            anchors.centerIn: parent
+                            text: whCard.purityStr
+                            color: "#ffffff"
+                            size: 8
+                            font.weight: Font.Bold
+                        }
+                    }
+
+                    // Open in browser button on hover
+                    Rectangle {
+                        visible: whHov.hovered
+                        z: 2
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.margins: 6
+                        width: 24
+                        height: 24
+                        color: Tokens.alpha(Tokens.bg, 0.85)
+                        border.width: 1
+                        border.color: Tokens.line2
+
+                        Icon {
+                            anchors.centerIn: parent
+                            text: "open_in_new"
+                            font.pixelSize: 13
+                            color: Tokens.fg
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: Wallhaven.openInBrowser(whCard.modelData)
+                        }
+                    }
+
                     Rectangle {
                         anchors.bottom: parent.bottom
                         width: parent.width
@@ -438,7 +684,9 @@ Item {
                             x: 6
                             width: parent.width - 12
                             elide: Text.ElideRight
-                            text: whCard.downloading ? "DOWNLOADING..." : `${whCard.modelData.resolution} · ${String(whCard.modelData.category || "").toUpperCase()}`
+                            text: whCard.downloading
+                                ? "DOWNLOADING..."
+                                : `${whCard.modelData.resolution} · ${String(whCard.modelData.category || "").toUpperCase()}${whCard.sizeStr ? " · " + whCard.sizeStr : ""}`
                             color: whCard.downloading ? Tokens.accent : Tokens.fg
                             size: 9
                         }
@@ -462,7 +710,6 @@ Item {
                 text: "PREV"
                 icon: "chevron_left"
                 enabled: !Wallhaven.loading && Wallhaven.page > 1
-                opacity: enabled ? 1 : 0.4
                 onClicked: Wallhaven.prevPage()
             }
             Lbl {
@@ -473,7 +720,6 @@ Item {
                 text: "NEXT"
                 icon: "chevron_right"
                 enabled: !Wallhaven.loading && Wallhaven.page < Wallhaven.lastPage
-                opacity: enabled ? 1 : 0.4
                 onClicked: Wallhaven.nextPage()
             }
         }

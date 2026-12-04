@@ -199,7 +199,7 @@ Item {
                 x: 22
 
                 Roll {
-                    value: root.p2(clock.hours)
+                    value: root.p2(Config.formatHour(clock.hours))
                     family: Tokens.display
                     weight: Tokens.thin
                     pixelSize: 60
@@ -669,7 +669,7 @@ Item {
             icon: "event"
             key: "AGENDA"
             zh: "行程"
-            value: root.next ? `${Qt.formatTime(root.next.s, "HH:mm")} ${root.next.title}` : "FREE"
+            value: root.next ? `${Config.formatTime(root.next.s)} ${root.next.title}` : "FREE"
             opacity: root.fade(8)
         }
         RailRow {

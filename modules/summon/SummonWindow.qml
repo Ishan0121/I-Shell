@@ -73,8 +73,9 @@ Variants {
 
         x: Math.round(Summon.centered ? (root.width - width) / 2 : Math.max(root.margin, Math.min(root.width - width - root.margin, root.lx - width / 2)))
         y: Math.round(Summon.centered ? (root.height - height) / 2 : Math.max(root.margin, Math.min(root.height - height - root.margin, root.ly - height / 2)))
-        width: 440
+        width: Math.max(480, Math.min(root.width - root.margin * 2, body.implicitWidth + pad * 2))
         height: body.implicitHeight + pad * 2
+        clip: true
         radius: Theme.radius + 8
 
         transformOrigin: Item.Center
@@ -117,7 +118,7 @@ Variants {
                     spacing: 0
 
                     StyledText {
-                        text: Qt.formatDateTime(clock.date, "HH:mm")
+                        text: Config.formatTime(clock.date)
                         font.family: Theme.fontLabel
                         font.pixelSize: 28
                         font.weight: Font.DemiBold
@@ -136,7 +137,12 @@ Variants {
 
                 Chip {
                     icon: Net.activeWifi ? Net.signalIcon(Net.activeWifi.signalStrength ?? 0) : Net.wiredConnected ? "lan" : "wifi_off"
-                    text: Net.activeWifi ? (Net.activeWifi.name ?? "Wi-Fi") : Net.wiredConnected ? "Wired" : "Offline"
+                    text: {
+                        if (!Net.activeWifi)
+                            return Net.wiredConnected ? "Wired" : "Offline";
+                        const n = Net.activeWifi.name ?? "Wi-Fi";
+                        return n.length > 14 ? n.slice(0, 13) + "…" : n;
+                    }
                 }
 
                 Chip {
@@ -241,6 +247,15 @@ Variants {
                     }
                 }
                 Chip {
+                    icon: Recorder.recording ? "stop_circle" : "screen_record"
+                    text: Recorder.recording ? Recorder.formatted : "Record"
+                    checked: Recorder.recording
+                    onClicked: {
+                        Summon.hide();
+                        Recorder.toggle();
+                    }
+                }
+                Chip {
                     icon: "lock"
                     text: "Lock"
                     onClicked: {
@@ -273,6 +288,8 @@ Variants {
 
                     StyledText {
                         Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
                         text: "Search apps & actions"
                         color: Colours.surfaceVariantText
                     }

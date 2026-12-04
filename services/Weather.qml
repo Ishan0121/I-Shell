@@ -14,6 +14,8 @@ Singleton {
     property string condition: ""
     property string city: ""
     property string icon: "partly_cloudy_day"
+    property string sunrise: ""
+    property string sunset: ""
 
     function refresh(): void {
         if (!proc.running)
@@ -57,6 +59,11 @@ Singleton {
                     const data = JSON.parse(text);
                     const cur = data?.current_condition?.[0];
                     const area = data?.nearest_area?.[0];
+                    const astro = data?.weather?.[0]?.astronomy?.[0];
+                    if (astro) {
+                        root.sunrise = astro.sunrise ?? "";
+                        root.sunset = astro.sunset ?? "";
+                    }
                     if (cur) {
                         root.tempC = cur.temp_C ?? "";
                         root.feelsLikeC = cur.FeelsLikeC ?? "";

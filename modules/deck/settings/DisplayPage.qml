@@ -263,7 +263,11 @@ Item {
                 width: parent.width
                 title: "NIGHT LIGHT"
                 zh: "護眼模式"
-                note: NightLight.available ? `${NightLight.backend.toUpperCase()} · ${NightLight.temp}K` : "INSTALL WLSUNSET OR GAMMASTEP"
+                note: NightLight.available
+                    ? (Config.nightLight.auto
+                        ? `${NightLight.backend.toUpperCase()} · AUTO · ${NightLight.enabled ? NightLight.currentTemp + "K ACTIVE" : "DAYTIME"}`
+                        : `${NightLight.backend.toUpperCase()} · ${NightLight.temp}K`)
+                    : "INSTALL WLSUNSET OR GAMMASTEP"
                 on: NightLight.enabled
                 onToggled: NightLight.toggle()
             }
@@ -276,6 +280,161 @@ Item {
                 segments: 16
                 value: (NightLight.temp - 2500) / 4000
                 onPicked: v => NightLight.setTemp(Math.round(2500 + v * 4000))
+            }
+            Check {
+                visible: NightLight.available
+                width: parent.width
+                title: "AUTO NIGHT LIGHT"
+                zh: "自動護眼排程"
+                note: Config.nightLight.autoMode === "sun"
+                    ? `SUNSET ${NightLight.formatMinutes(NightLight.scheduleStartMin)} → SUNRISE ${NightLight.formatMinutes(NightLight.scheduleEndMin)}`
+                    : `CUSTOM ${Config.nightLight.startTime} → ${Config.nightLight.endTime}`
+                on: Config.nightLight.auto
+                onToggled: Config.setValue("nightLight", "auto", !Config.nightLight.auto)
+            }
+            Flow {
+                visible: NightLight.available && Config.nightLight.auto
+                width: parent.width
+                topPadding: 6
+                bottomPadding: 6
+                spacing: 8
+
+                Btn {
+                    text: "SUNRISE / SUNSET"
+                    icon: "wb_twilight"
+                    picked: Config.nightLight.autoMode === "sun"
+                    onClicked: Config.setValue("nightLight", "autoMode", "sun")
+                }
+                Btn {
+                    text: "CUSTOM TIME"
+                    icon: "schedule"
+                    picked: Config.nightLight.autoMode === "custom"
+                    onClicked: Config.setValue("nightLight", "autoMode", "custom")
+                }
+            }
+            Flow {
+                visible: NightLight.available && Config.nightLight.auto && Config.nightLight.autoMode === "custom"
+                width: parent.width
+                topPadding: 4
+                bottomPadding: 8
+                spacing: 16
+
+                Row {
+                    spacing: 6
+
+                    Lbl {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "START"
+                        color: Tokens.mute
+                        size: 9
+                    }
+                    Btn {
+                        text: "-15M"
+                        onClicked: Config.setValue("nightLight", "startTime", NightLight.formatMinutes(NightLight.scheduleStartMin - 15))
+                    }
+                    Rectangle {
+                        width: 72
+                        height: 32
+                        color: Tokens.surface2
+                        border.width: 1
+                        border.color: startInput.activeFocus ? Tokens.accent : Tokens.line2
+
+                        TextInput {
+                            id: startInput
+
+                            anchors.fill: parent
+                            horizontalAlignment: TextInput.AlignHCenter
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: Tokens.fg
+                            font.family: Tokens.mono
+                            font.pixelSize: 12
+                            text: Config.nightLight.startTime
+                            onAccepted: {
+                                const m = NightLight.parseMinutes(text, -1);
+                                if (m >= 0)
+                                    Config.setValue("nightLight", "startTime", NightLight.formatMinutes(m));
+                                else
+                                    text = Config.nightLight.startTime;
+                            }
+                            onActiveFocusChanged: {
+                                if (!activeFocus)
+                                    text = Config.nightLight.startTime;
+                            }
+                        }
+                    }
+                    Btn {
+                        text: "+15M"
+                        onClicked: Config.setValue("nightLight", "startTime", NightLight.formatMinutes(NightLight.scheduleStartMin + 15))
+                    }
+                }
+
+                Row {
+                    spacing: 6
+
+                    Lbl {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "END"
+                        color: Tokens.mute
+                        size: 9
+                    }
+                    Btn {
+                        text: "-15M"
+                        onClicked: Config.setValue("nightLight", "endTime", NightLight.formatMinutes(NightLight.scheduleEndMin - 15))
+                    }
+                    Rectangle {
+                        width: 72
+                        height: 32
+                        color: Tokens.surface2
+                        border.width: 1
+                        border.color: endInput.activeFocus ? Tokens.accent : Tokens.line2
+
+                        TextInput {
+                            id: endInput
+
+                            anchors.fill: parent
+                            horizontalAlignment: TextInput.AlignHCenter
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: Tokens.fg
+                            font.family: Tokens.mono
+                            font.pixelSize: 12
+                            text: Config.nightLight.endTime
+                            onAccepted: {
+                                const m = NightLight.parseMinutes(text, -1);
+                                if (m >= 0)
+                                    Config.setValue("nightLight", "endTime", NightLight.formatMinutes(m));
+                                else
+                                    text = Config.nightLight.endTime;
+                            }
+                            onActiveFocusChanged: {
+                                if (!activeFocus)
+                                    text = Config.nightLight.endTime;
+                            }
+                        }
+                    }
+                    Btn {
+                        text: "+15M"
+                        onClicked: Config.setValue("nightLight", "endTime", NightLight.formatMinutes(NightLight.scheduleEndMin + 15))
+                    }
+                }
+            }
+            Check {
+                visible: NightLight.available && Config.nightLight.auto
+                width: parent.width
+                title: "GRADUAL APPLYING"
+                zh: "漸進過渡"
+                note: "SMOOTHLY TRANSITION COLOR TEMP AT START & END"
+                on: Config.nightLight.gradual
+                onToggled: Config.setValue("nightLight", "gradual", !Config.nightLight.gradual)
+            }
+            Level {
+                visible: NightLight.available && Config.nightLight.auto && Config.nightLight.gradual
+                width: parent.width
+                title: "TRANSITION DURATION"
+                zh: "過渡時間"
+                readout: `${Config.nightLight.transitionMinutes} MIN`
+                segments: 11
+                value: Math.max(0, Math.min(1, (Config.nightLight.transitionMinutes - 5) / 55))
+                onPicked: v => Config.setValue("nightLight", "transitionMinutes", Math.round(5 + v * 55))
             }
             Check {
                 width: parent.width

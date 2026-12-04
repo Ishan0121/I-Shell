@@ -65,6 +65,18 @@ ShellRoot {
                 screen: scope.modelData
             }
 
+            EdgeRuler {
+                screen: scope.modelData
+            }
+
+            MicroNotch {
+                screen: scope.modelData
+            }
+
+            HairlineMeter {
+                screen: scope.modelData
+            }
+
             Deck {
                 screen: scope.modelData
             }

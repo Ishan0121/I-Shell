@@ -45,7 +45,7 @@ Item {
         if (diff < 60)
             return Math.floor(diff) + "m";
         if (new Date().toDateString() === d.toDateString())
-            return Qt.formatTime(d, "HH:mm");
+            return Config.formatTime(d);
         return Qt.formatDate(d, "d MMM");
     }
 

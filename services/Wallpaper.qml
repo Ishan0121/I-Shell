@@ -11,6 +11,40 @@ Singleton {
     readonly property string dir: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/wallpaper`
     property string path: ""
     property var list: []
+    readonly property list<color> palette: quantizer.colors
+    readonly property string suggestedAccent: pickAccent(quantizer.colors)
+
+    function colorToHex(c: color): string {
+        const ch = v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0");
+        return "#" + ch(c.r) + ch(c.g) + ch(c.b);
+    }
+
+    function pickAccent(colors: list<color>): string {
+        if (!colors || colors.length === 0)
+            return "";
+        let best = colors[0];
+        let bestScore = -1e9;
+        for (let i = 0; i < colors.length; i++) {
+            const c = colors[i];
+            const s = c.hslSaturation;
+            const l = c.hslLightness;
+            let score = s * 2.2 - Math.abs(l - 0.55) * 1.4;
+            if (l < 0.15 || l > 0.88)
+                score -= 2.0;
+            if (s < 0.12)
+                score -= 1.0;
+            if (score > bestScore) {
+                bestScore = score;
+                best = c;
+            }
+        }
+        return colorToHex(best);
+    }
+
+    function applyWallpaperAccent(): void {
+        if (suggestedAccent !== "")
+            Config.setValue("appearance", "accent", suggestedAccent);
+    }
 
     function apply(p: string): void {
         if (!p)
@@ -79,6 +113,23 @@ Singleton {
 
         function onWallpaperDirChanged(): void {
             root.refreshList();
+        }
+
+        function onAutoWallpaperAccentChanged(): void {
+            if (Config.appearance.autoWallpaperAccent && root.path !== "")
+                root.applyWallpaperAccent();
+        }
+    }
+
+    ColorQuantizer {
+        id: quantizer
+
+        source: root.path ? (root.path.startsWith("/") ? "file://" + root.path : root.path) : ""
+        depth: 3
+        rescaleSize: 64
+        onColorsChanged: {
+            if (Config.appearance.autoWallpaperAccent && root.path !== "" && colors.length > 0)
+                root.applyWallpaperAccent();
         }
     }
 

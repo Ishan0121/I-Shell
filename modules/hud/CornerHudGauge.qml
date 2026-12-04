@@ -15,10 +15,12 @@ PanelWindow {
     readonly property int cellHeight: 28          // inner height; strip = 28 + 2 px border
     readonly property int edgeGap: Theme.frame ? Config.borderThickness : 0             // flush against screen edge
 
-    // ── Position (all four corners) ─────────────────────────────────────
+    // ── Position (corners + top/bottom center) ──────────────────────────
     readonly property string pos: Config.hud.position ?? "top-right"
     readonly property bool isTop: pos.indexOf("bottom") < 0
-    readonly property bool isRight: pos.indexOf("left") < 0
+    readonly property bool isLeft: pos.endsWith("left")
+    readonly property bool isRight: pos.endsWith("right")
+    readonly property bool isCenter: pos.endsWith("center")
     readonly property real hudOpacity: Math.max(0, Math.min(1, Config.hud.opacity ?? 1))
 
     // ── Visibility ──────────────────────────────────────────────────────
@@ -27,11 +29,14 @@ PanelWindow {
     readonly property bool focusedMonitor: monitor?.focused ?? false
     readonly property bool fullscreen: monitor?.activeWorkspace?.hasFullscreen ?? false
     property bool hasWindows: true                // refreshed via Qt.callLater (no binding loops)
+    property bool faded: false
+    property bool peekActive: true
 
     readonly property bool shown: (Config.hud.enabled ?? false)
         && focusedMonitor
         && !fullscreen
         && (!(Config.hud.hideOnEmptyDesktop ?? false) || hasWindows)
+        && ((Config.hud.autoHideSeconds ?? 0) <= 0 || peekActive)
         && activeItems.length > 0
 
     function refreshOccupancy() {
@@ -188,10 +193,38 @@ PanelWindow {
         precision: SystemClock.Minutes
     }
 
+    onFocusedMonitorChanged: {
+        if (focusedMonitor)
+            triggerPeek();
+    }
+
+    function triggerPeek() {
+        if ((Config.hud.autoHideSeconds ?? 0) > 0) {
+            peekActive = true;
+            peekTimer.restart();
+        }
+    }
+
+    Timer {
+        id: peekTimer
+        interval: Math.max(1000, (Config.hud.autoHideSeconds ?? 0) * 1000)
+        onTriggered: root.peekActive = false
+    }
+
+    Timer {
+        id: fadeTimer
+        interval: 1800
+        onTriggered: root.faded = false
+    }
+
+    Region {
+        id: emptyMask
+    }
+
     // ── Window / layer-shell ────────────────────────────────────────────
-    visible: root.shown
+    visible: root.shown || strip.opacity > 0.01
     color: "transparent"
-    mask: Region {}
+    mask: (!Config.hud.fadeOnHover || root.faded) ? emptyMask : null
 
     WlrLayershell.namespace: "i-shell-hud"
     WlrLayershell.layer: WlrLayer.Top
@@ -201,14 +234,14 @@ PanelWindow {
     anchors {
         top: root.isTop
         bottom: !root.isTop
-        left: !root.isRight
+        left: root.isLeft
         right: root.isRight
     }
     margins {
-        top: root.edgeGap
-        bottom: root.edgeGap
-        left: root.edgeGap
-        right: root.edgeGap
+        top: root.isTop ? root.edgeGap : 0
+        bottom: !root.isTop ? root.edgeGap : 0
+        left: root.isLeft ? root.edgeGap : 0
+        right: root.isRight ? root.edgeGap : 0
     }
 
     implicitWidth: strip.width
@@ -329,9 +362,27 @@ PanelWindow {
         width: row.width + 2
         height: root.cellHeight + 2
         radius: 0
+        opacity: !root.shown ? 0 : (root.faded ? 0.08 : 1)
         color: Tokens.alpha(Tokens.bg, root.hudOpacity)
         border.width: 1
         border.color: Tokens.alpha(Tokens.line2, root.hudOpacity)
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Tokens.ms(180)
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        HoverHandler {
+            enabled: Config.hud.fadeOnHover && root.shown && !root.faded
+            onHoveredChanged: {
+                if (hovered) {
+                    root.faded = true;
+                    fadeTimer.restart();
+                }
+            }
+        }
 
         // Items run outward from the screen edge: first item sits nearest the corner.
         Row {
@@ -355,7 +406,7 @@ PanelWindow {
                     TimeBadge {
                         visible: cell.modelData === "time"
                         height: root.cellHeight
-                        text: Qt.formatTime(clock.date, "HH:mm")
+                        text: Config.formatTimeShort(clock.date)
                     }
 
                     Readout {
@@ -382,6 +433,7 @@ PanelWindow {
 
         // L-bracket in the accent colour on the strip corner nearest the screen corner
         Item {
+            visible: !root.isCenter
             width: 7
             height: 7
             anchors.top: root.isTop ? strip.top : undefined

@@ -6,20 +6,111 @@ import Quickshell.Io
 import "../config"
 
 // Blue-light filter using wlsunset, hyprsunset, or gammastep when installed.
+// Supports manual mode, automatic sunrise/sunset or custom schedules, and gradual transitions.
 Singleton {
     id: root
 
     property string backend: ""   // "" | "wlsunset" | "hyprsunset" | "gammastep"
     readonly property bool available: backend !== ""
-    readonly property bool enabled: Config.nightLight.enabled
+
+    property bool autoActive: false
+    property int autoTemp: 6500
+    property int _lastAppliedTemp: -1
+    property bool _lastAppliedState: false
+
+    readonly property bool enabled: Config.nightLight.auto ? autoActive : Config.nightLight.enabled
     readonly property int temp: Config.nightLight.temp
+    readonly property int currentTemp: Config.nightLight.auto ? autoTemp : Config.nightLight.temp
+
+    function parseMinutes(str: string, fallback: int): int {
+        const s = String(str ?? "").trim();
+        const m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+        if (m12) {
+            let h = parseInt(m12[1], 10) % 12;
+            const min = parseInt(m12[2], 10);
+            if (m12[3].toUpperCase() === "PM")
+                h += 12;
+            if (min >= 0 && min < 60)
+                return h * 60 + min;
+        }
+        const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+        if (m24) {
+            const h = parseInt(m24[1], 10);
+            const min = parseInt(m24[2], 10);
+            if (h >= 0 && h < 24 && min >= 0 && min < 60)
+                return h * 60 + min;
+        }
+        return fallback;
+    }
+
+    function formatMinutes(totalMin: int): string {
+        const m = ((totalMin % 1440) + 1440) % 1440;
+        return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    }
+
+    readonly property int scheduleStartMin: Config.nightLight.autoMode === "sun"
+        ? parseMinutes(Weather.sunset, 18 * 60 + 30)
+        : parseMinutes(Config.nightLight.startTime, 20 * 60)
+
+    readonly property int scheduleEndMin: Config.nightLight.autoMode === "sun"
+        ? parseMinutes(Weather.sunrise, 6 * 60 + 30)
+        : parseMinutes(Config.nightLight.endTime, 6 * 60 + 30)
+
+    function evaluateSchedule(): void {
+        if (!Config.nightLight.auto) {
+            autoActive = false;
+            autoTemp = Config.nightLight.temp;
+            return;
+        }
+
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+        const startMin = scheduleStartMin;
+        const endMin = scheduleEndMin;
+        const dur = (endMin - startMin + 1440) % 1440;
+        const elapsed = (nowMin - startMin + 1440) % 1440;
+
+        if (dur === 0 || elapsed >= dur) {
+            autoActive = false;
+            autoTemp = 6500;
+        } else {
+            autoActive = true;
+            const target = Config.nightLight.temp;
+            if (!Config.nightLight.gradual || Config.nightLight.transitionMinutes <= 0) {
+                autoTemp = target;
+            } else {
+                const t = Math.min(Config.nightLight.transitionMinutes, dur / 2);
+                if (elapsed < t) {
+                    const frac = elapsed / t;
+                    autoTemp = Math.round(6500 - frac * (6500 - target));
+                } else if (elapsed > dur - t) {
+                    const frac = (dur - elapsed) / t;
+                    autoTemp = Math.round(6500 - frac * (6500 - target));
+                } else {
+                    autoTemp = target;
+                }
+            }
+        }
+
+        const stateChanged = autoActive !== _lastAppliedState;
+        const tempChanged = autoActive && Math.abs(autoTemp - _lastAppliedTemp) >= 25;
+        if (stateChanged || tempChanged)
+            apply();
+    }
 
     function toggle(): void {
         if (!available) {
             Toast.showWarning("Night Light unavailable", "Install wlsunset, hyprsunset, or gammastep");
             return;
         }
-        const next = !enabled;
+        if (Config.nightLight.auto) {
+            const next = !autoActive;
+            Config.setValue("nightLight", "auto", false);
+            Config.setValue("nightLight", "enabled", next);
+            Toast.showNotice("Night Light", next ? `${temp}K enabled (manual)` : "Disabled (auto off)", next ? "nightlight" : "light_mode");
+            return;
+        }
+        const next = !Config.nightLight.enabled;
         Config.setValue("nightLight", "enabled", next);
         Toast.showNotice("Night Light", next ? `${temp}K enabled` : "Disabled", next ? "nightlight" : "light_mode");
     }
@@ -31,22 +122,75 @@ Singleton {
     function apply(): void {
         if (!available)
             return;
+        const active = enabled;
+        const applyK = Math.max(2500, Math.min(6500, currentTemp));
         proc.running = false;
-        if (!enabled)
+        _lastAppliedState = active;
+        _lastAppliedTemp = applyK;
+        if (!active || applyK >= 6500)
             return;
         if (backend === "wlsunset")
-            proc.command = ["wlsunset", "-T", String(temp + 1), "-t", String(temp)];
+            proc.command = ["wlsunset", "-T", String(applyK + 1), "-t", String(applyK)];
         else if (backend === "hyprsunset")
-            proc.command = ["hyprsunset", "-t", String(temp)];
+            proc.command = ["hyprsunset", "-t", String(applyK)];
         else if (backend === "gammastep")
-            proc.command = ["gammastep", "-O", String(temp)];
+            proc.command = ["gammastep", "-O", String(applyK)];
         proc.running = true;
     }
 
     onEnabledChanged: apply()
     onTempChanged: {
-        if (enabled)
+        if (Config.nightLight.auto)
+            evaluateSchedule();
+        else if (enabled)
             reapply.restart();
+    }
+
+    Connections {
+        target: Config.nightLight
+
+        function onAutoChanged(): void {
+            root.evaluateSchedule();
+            root.apply();
+        }
+        function onAutoModeChanged(): void {
+            root.evaluateSchedule();
+        }
+        function onStartTimeChanged(): void {
+            root.evaluateSchedule();
+        }
+        function onEndTimeChanged(): void {
+            root.evaluateSchedule();
+        }
+        function onGradualChanged(): void {
+            root.evaluateSchedule();
+        }
+        function onTransitionMinutesChanged(): void {
+            root.evaluateSchedule();
+        }
+    }
+
+    Connections {
+        target: Weather
+
+        function onSunriseChanged(): void {
+            if (Config.nightLight.auto && Config.nightLight.autoMode === "sun")
+                root.evaluateSchedule();
+        }
+        function onSunsetChanged(): void {
+            if (Config.nightLight.auto && Config.nightLight.autoMode === "sun")
+                root.evaluateSchedule();
+        }
+    }
+
+    Timer {
+        id: scheduleTimer
+
+        interval: 30000
+        repeat: true
+        running: Config.nightLight.auto
+        triggeredOnStart: true
+        onTriggered: root.evaluateSchedule()
     }
 
     Timer {
@@ -64,8 +208,12 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.backend = text.trim();
-                if (root.available && root.enabled)
-                    root.apply();
+                if (root.available) {
+                    if (Config.nightLight.auto)
+                        root.evaluateSchedule();
+                    if (root.enabled)
+                        root.apply();
+                }
             }
         }
     }

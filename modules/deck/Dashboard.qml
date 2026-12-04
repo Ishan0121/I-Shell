@@ -188,7 +188,7 @@ Item {
 
             Row {
                 Roll {
-                    value: root.p2(clock.hours)
+                    value: root.p2(Config.formatHour(clock.hours))
                     family: Tokens.display
                     weight: Tokens.thin
                     pixelSize: root.clockPx
@@ -286,7 +286,11 @@ Item {
 
                         function tzText(d, code: string): string {
                             const t = new Date(d.getTime() + tzOffsetHours(d, code) * 3600000);
-                            return `${root.p2(t.getUTCHours())}:${root.p2(t.getUTCMinutes())}`;
+                            const h24 = t.getUTCHours();
+                            const m = root.p2(t.getUTCMinutes());
+                            if (!Config.appearance.use12Hour)
+                                return `${root.p2(h24)}:${m}`;
+                            return `${root.p2(Config.formatHour(h24))}:${m} ${h24 >= 12 ? "PM" : "AM"}`;
                         }
 
                         spacing: 10
@@ -432,7 +436,7 @@ Item {
                     anchors.right: parent.right
                     y: -16
                     strong: true
-                    text: `NOW ${root.p2(clock.hours)}:${root.p2(clock.minutes)}`
+                    text: `NOW ${Config.formatTime(clock.date)}`
                 }
             }
             Lbl {
@@ -712,7 +716,7 @@ Item {
                     Lbl {
                         x: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Qt.formatTime(new Date(parent.modelData.time), "HH:mm")
+                        text: Config.formatTime(new Date(parent.modelData.time))
                     }
                     Lbl {
                         x: 60

@@ -4,7 +4,7 @@ import "../../../config"
 import "../../../services"
 import "../../../ui"
 
-// Bar, rail, and shell behaviour settings (replaces WM-centric KgridPage).
+// Bar, rail, overlays, and shell behaviour settings.
 Item {
     id: root
 
@@ -12,6 +12,7 @@ Item {
         width: parent.width
         spacing: 48
 
+        // ── Left Column: Rail, Rail Content & OSD ──
         Column {
             width: (parent.width - 48) * 0.5
 
@@ -58,10 +59,108 @@ Item {
                 onToggled: Config.setValue("bar", "showResources", !Config.bar.showResources)
             }
 
-            Item {
-                width: 1
-                height: 22
+            Item { width: 1; height: 22 }
+
+            Sub {
+                width: parent.width
+                en: "RAIL CONTENT"
+                zh: "側欄內容"
+                extra: `${Config.bar.railStatus.length} ROWS · ${Config.bar.railButtons.length} BUTTONS`
             }
+
+            Check {
+                width: parent.width
+                title: "CLOCK & PIN HEADER"
+                zh: "時鐘與固定"
+                note: "SHOW LARGE CLOCK AND PIN BUTTON AT TOP"
+                on: Config.bar.showClock
+                onToggled: Config.setValue("bar", "showClock", !Config.bar.showClock)
+            }
+
+            Check {
+                width: parent.width
+                title: "WORKSPACES & KEYBOARD"
+                zh: "工作區與鍵盤"
+                note: "SHOW WORKSPACE SWITCHER AND LAYOUT BADGE"
+                on: Config.bar.showWorkspaces
+                onToggled: Config.setValue("bar", "showWorkspaces", !Config.bar.showWorkspaces)
+            }
+
+            Check {
+                width: parent.width
+                title: "SYSTEM TRAY ITEMS"
+                zh: "系統列圖示"
+                note: "SHOW RUNNING TRAY APPLETS IN SYSTEM SECTION"
+                on: Config.bar.showTray
+                onToggled: Config.setValue("bar", "showTray", !Config.bar.showTray)
+            }
+
+            Lbl {
+                topPadding: 14
+                bottomPadding: 8
+                text: Tokens.bi("STATUS ROWS", "狀態列")
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        ["network", "NETWORK"],
+                        ["bluetooth", "BLUETOOTH"],
+                        ["audio", "AUDIO"],
+                        ["display", "DISPLAY"],
+                        ["notify", "NOTIFY"],
+                        ["agenda", "AGENDA"],
+                        ["player", "PLAYER"],
+                        ["battery", "BATTERY"]
+                    ]
+
+                    Btn {
+                        required property var modelData
+
+                        text: modelData[1]
+                        picked: Config.bar.railStatus.includes(modelData[0])
+                        onClicked: Config.toggleBarItem("railStatus", modelData[0])
+                    }
+                }
+            }
+
+            Lbl {
+                topPadding: 16
+                bottomPadding: 8
+                text: Tokens.bi("BOTTOM BUTTONS", "底部按鈕")
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        ["launch", "LAUNCH"],
+                        ["deck", "DECK"],
+                        ["dash", "DASH"],
+                        ["clip", "CLIP"],
+                        ["shot", "SHOT"],
+                        ["send", Config.transfer.provider === "localsend" ? "SEND" : "SHARE"],
+                        ["summon", "SUMMON"],
+                        ["rec", "REC"],
+                        ["keys", "KEYS"]
+                    ]
+
+                    Btn {
+                        required property var modelData
+
+                        text: modelData[1]
+                        picked: Config.bar.railButtons.includes(modelData[0])
+                        onClicked: Config.toggleBarItem("railButtons", modelData[0])
+                    }
+                }
+            }
+
+            Item { width: 1; height: 22 }
 
             Sub {
                 width: parent.width
@@ -195,14 +294,24 @@ Item {
             }
         }
 
+        // ── Right Column: Clock, Launcher, Corner HUD & Edge Overlays ──
         Column {
             width: (parent.width - 48) * 0.5
 
             Sub {
                 width: parent.width
-                en: "LAUNCHER & EDGE"
-                zh: "啟動與邊緣"
-                extra: `EDGE ${Config.borderThickness} PX`
+                en: "CLOCK & LAUNCHER"
+                zh: "時鐘與啟動"
+                extra: Config.appearance.use12Hour ? "12-HOUR" : "24-HOUR"
+            }
+
+            Check {
+                width: parent.width
+                title: "12-HOUR CLOCK"
+                zh: "12小時制"
+                note: "DISPLAY AM/PM 12-HOUR FORMAT INSTEAD OF 24-HOUR"
+                on: Config.appearance.use12Hour
+                onToggled: Config.setValue("appearance", "use12Hour", !Config.appearance.use12Hour)
             }
 
             Level {
@@ -233,120 +342,13 @@ Item {
                 onToggled: Config.setValue("launcher", "showDangerous", !Config.launcher.showDangerous)
             }
 
-            Item {
-                width: 1
-                height: 22
-            }
-
-            Sub {
-                width: parent.width
-                en: "RAIL CONTENT"
-                zh: "側欄內容"
-                extra: `${Config.bar.railStatus.length} ROWS · ${Config.bar.railButtons.length} BUTTONS`
-            }
-
-            Check {
-                width: parent.width
-                title: "CLOCK & PIN HEADER"
-                zh: "時鐘與固定"
-                note: "SHOW LARGE CLOCK AND PIN BUTTON AT TOP"
-                on: Config.bar.showClock
-                onToggled: Config.setValue("bar", "showClock", !Config.bar.showClock)
-            }
-
-            Check {
-                width: parent.width
-                title: "WORKSPACES & KEYBOARD"
-                zh: "工作區與鍵盤"
-                note: "SHOW WORKSPACE SWITCHER AND LAYOUT BADGE"
-                on: Config.bar.showWorkspaces
-                onToggled: Config.setValue("bar", "showWorkspaces", !Config.bar.showWorkspaces)
-            }
-
-            Check {
-                width: parent.width
-                title: "SYSTEM TRAY ITEMS"
-                zh: "系統列圖示"
-                note: "SHOW RUNNING TRAY APPLETS IN SYSTEM SECTION"
-                on: Config.bar.showTray
-                onToggled: Config.setValue("bar", "showTray", !Config.bar.showTray)
-            }
-
-            Lbl {
-                topPadding: 14
-                bottomPadding: 8
-                text: Tokens.bi("STATUS ROWS", "狀態列")
-            }
-
-            Flow {
-                width: parent.width
-                spacing: 6
-
-                Repeater {
-                    model: [
-                        ["network", "NETWORK"],
-                        ["bluetooth", "BLUETOOTH"],
-                        ["audio", "AUDIO"],
-                        ["display", "DISPLAY"],
-                        ["notify", "NOTIFY"],
-                        ["agenda", "AGENDA"],
-                        ["player", "PLAYER"],
-                        ["battery", "BATTERY"]
-                    ]
-
-                    Btn {
-                        required property var modelData
-
-                        text: modelData[1]
-                        picked: Config.bar.railStatus.includes(modelData[0])
-                        onClicked: Config.toggleBarItem("railStatus", modelData[0])
-                    }
-                }
-            }
-
-            Lbl {
-                topPadding: 16
-                bottomPadding: 8
-                text: Tokens.bi("BOTTOM BUTTONS", "底部按鈕")
-            }
-
-            Flow {
-                width: parent.width
-                spacing: 6
-
-                Repeater {
-                    model: [
-                        ["launch", "LAUNCH"],
-                        ["deck", "DECK"],
-                        ["dash", "DASH"],
-                        ["clip", "CLIP"],
-                        ["shot", "SHOT"],
-                        ["send", Config.transfer.provider === "localsend" ? "SEND" : "SHARE"],
-                        ["summon", "SUMMON"],
-                        ["rec", "REC"],
-                        ["keys", "KEYS"]
-                    ]
-
-                    Btn {
-                        required property var modelData
-
-                        text: modelData[1]
-                        picked: Config.bar.railButtons.includes(modelData[0])
-                        onClicked: Config.toggleBarItem("railButtons", modelData[0])
-                    }
-                }
-            }
-
-            Item {
-                width: 1
-                height: 22
-            }
+            Item { width: 1; height: 22 }
 
             Sub {
                 width: parent.width
                 en: "CORNER HUD"
                 zh: "角落資訊列"
-                extra: Config.hud.enabled ? (Config.hud.position || "top-right").toUpperCase() : "OFF"
+                extra: Config.hud.enabled ? `${(Config.hud.style || "minimal").toUpperCase()} · ${(Config.hud.position || "top-right").toUpperCase()}` : "OFF"
             }
 
             Check {
@@ -365,6 +367,25 @@ Item {
                 note: "HIDE HUD WHEN NO WINDOWS ARE OPEN ON WORKSPACE"
                 on: Config.hud.hideOnEmptyDesktop
                 onToggled: Config.setValue("hud", "hideOnEmptyDesktop", !Config.hud.hideOnEmptyDesktop)
+            }
+
+            Check {
+                width: parent.width
+                title: "FADE ON APPROACH"
+                zh: "接近淡出"
+                note: "FADE & PASS CLICKS THROUGH WHEN POINTER HOVERS HUD"
+                on: Config.hud.fadeOnHover
+                onToggled: Config.setValue("hud", "fadeOnHover", !Config.hud.fadeOnHover)
+            }
+
+            Level {
+                width: parent.width
+                title: "AUTO-HIDE PEEK · 0 = STAY"
+                zh: "切換後自動隱藏"
+                readout: Config.hud.autoHideSeconds > 0 ? `${Config.hud.autoHideSeconds} S` : "STAY"
+                segments: 10
+                value: Math.max(0, Math.min(1, Config.hud.autoHideSeconds / 10))
+                onPicked: v => Config.setValue("hud", "autoHideSeconds", Math.round(v * 10))
             }
 
             Level {
@@ -401,7 +422,7 @@ Item {
                 spacing: 6
 
                 Repeater {
-                    model: [["top-right", "TOP-R"], ["top-left", "TOP-L"], ["bottom-right", "BOT-R"], ["bottom-left", "BOT-L"]]
+                    model: [["top-right", "TOP-R"], ["top-center", "TOP-C"], ["top-left", "TOP-L"], ["bottom-right", "BOT-R"], ["bottom-center", "BOT-C"], ["bottom-left", "BOT-L"]]
 
                     Btn {
                         required property var modelData
@@ -441,6 +462,165 @@ Item {
                         text: modelData[1]
                         picked: Config.hud.items.includes(modelData[0])
                         onClicked: Config.toggleHudItem(modelData[0])
+                    }
+                }
+            }
+
+            Item { width: 1; height: 22 }
+
+            Sub {
+                width: parent.width
+                en: "EDGE RULER"
+                zh: "邊緣刻度尺"
+                extra: Config.edgeRuler.enabled ? (Config.edgeRuler.side || "right").toUpperCase() : "OFF"
+            }
+
+            Check {
+                width: parent.width
+                title: "EDGE RULER OVERLAY"
+                zh: "顯示刻度尺"
+                note: "100-TICK RULER FOR BATTERY · TIME · BCD DOTS"
+                on: Config.edgeRuler.enabled
+                onToggled: Config.setValue("edgeRuler", "enabled", !Config.edgeRuler.enabled)
+            }
+
+            Check {
+                width: parent.width
+                title: "RULER BATTERY TICKS"
+                zh: "電量刻度"
+                note: "SHOW 0–100 LABELED BATTERY LEVEL TICKS"
+                on: Config.edgeRuler.showBattery
+                onToggled: Config.setValue("edgeRuler", "showBattery", !Config.edgeRuler.showBattery)
+            }
+
+            Check {
+                width: parent.width
+                title: "RULER DIGITAL TIME"
+                zh: "數位時間"
+                note: "SHOW HH:MM BADGE AT TOP OF RULER"
+                on: Config.edgeRuler.showTime
+                onToggled: Config.setValue("edgeRuler", "showTime", !Config.edgeRuler.showTime)
+            }
+
+            Check {
+                width: parent.width
+                title: "RULER BCD BINARY CLOCK"
+                zh: "二進位點陣時鐘"
+                note: "4×4 BINARY-CODED DECIMAL TIME MATRIX"
+                on: Config.edgeRuler.binaryClock
+                onToggled: Config.setValue("edgeRuler", "binaryClock", !Config.edgeRuler.binaryClock)
+            }
+
+            Flow {
+                width: parent.width
+                topPadding: 8
+                spacing: 6
+
+                Repeater {
+                    model: [["left", "LEFT EDGE"], ["right", "RIGHT EDGE"]]
+
+                    Btn {
+                        required property var modelData
+
+                        text: modelData[1]
+                        picked: (Config.edgeRuler.side || "right") === modelData[0]
+                        onClicked: Config.setValue("edgeRuler", "side", modelData[0])
+                    }
+                }
+            }
+
+            Item { width: 1; height: 22 }
+
+            Sub {
+                width: parent.width
+                en: "MICRO NOTCH"
+                zh: "側邊微凹口"
+                extra: Config.notch.enabled ? "ACTIVE" : "OFF"
+            }
+
+            Check {
+                width: parent.width
+                title: "EDGE MICRO-NOTCH"
+                zh: "顯示側邊微凹口"
+                note: "COMPACT EDGE TAB · HIDES WHEN RAIL OPENS"
+                on: Config.notch.enabled
+                onToggled: Config.setValue("notch", "enabled", !Config.notch.enabled)
+            }
+
+            Check {
+                width: parent.width
+                title: "NOTCH TIME"
+                zh: "凹口時間"
+                on: Config.notch.showTime
+                onToggled: Config.setValue("notch", "showTime", !Config.notch.showTime)
+            }
+
+            Check {
+                width: parent.width
+                title: "NOTCH BCD BINARY DOTS"
+                zh: "凹口二進位時鐘"
+                on: Config.notch.binaryClock
+                onToggled: Config.setValue("notch", "binaryClock", !Config.notch.binaryClock)
+            }
+
+            Check {
+                width: parent.width
+                title: "NOTCH BATTERY"
+                zh: "凹口電量"
+                on: Config.notch.showBattery
+                onToggled: Config.setValue("notch", "showBattery", !Config.notch.showBattery)
+            }
+
+            Item { width: 1; height: 22 }
+
+            Sub {
+                width: parent.width
+                en: "2PX HAIRLINE METER"
+                zh: "極細進度線"
+                extra: Config.hairline.enabled ? `${(Config.hairline.edge || "top").toUpperCase()} · ${(Config.hairline.source || "battery").toUpperCase()}` : "OFF"
+            }
+
+            Check {
+                width: parent.width
+                title: "HAIRLINE EDGE METER"
+                zh: "顯示極細進度線"
+                note: "2 PX RAZOR LINE ALONG TOP OR BOTTOM EDGE"
+                on: Config.hairline.enabled
+                onToggled: Config.setValue("hairline", "enabled", !Config.hairline.enabled)
+            }
+
+            Flow {
+                width: parent.width
+                topPadding: 8
+                spacing: 6
+
+                Repeater {
+                    model: [["top", "TOP EDGE"], ["bottom", "BOTTOM EDGE"]]
+
+                    Btn {
+                        required property var modelData
+
+                        text: modelData[1]
+                        picked: (Config.hairline.edge || "top") === modelData[0]
+                        onClicked: Config.setValue("hairline", "edge", modelData[0])
+                    }
+                }
+            }
+
+            Flow {
+                width: parent.width
+                topPadding: 8
+                spacing: 6
+
+                Repeater {
+                    model: [["battery", "BATTERY"], ["time", "DAY TIME"], ["media", "MEDIA"], ["cpu", "CPU"]]
+
+                    Btn {
+                        required property var modelData
+
+                        text: modelData[1]
+                        picked: (Config.hairline.source || "battery") === modelData[0]
+                        onClicked: Config.setValue("hairline", "source", modelData[0])
                     }
                 }
             }

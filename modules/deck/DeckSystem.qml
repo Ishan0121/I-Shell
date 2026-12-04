@@ -40,7 +40,7 @@ Item {
                 y: 4
 
                 Roll {
-                    value: root.p2(clock.hours)
+                    value: root.p2(Config.formatHour(clock.hours))
                     family: Tokens.display
                     weight: Tokens.thin
                     pixelSize: parent.parent.clockPx
@@ -204,7 +204,7 @@ Item {
                 Lbl {
                     x: 20
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatTime(parent.modelData.s, "HH:mm")
+                    text: Config.formatTime(parent.modelData.s)
                 }
                 Txt {
                     x: 80

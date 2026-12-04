@@ -122,7 +122,7 @@ WlSessionLockSurface {
 
                 Lbl {
                     anchors.right: parent.right
-                    text: `LOCKED AT ${Qt.formatTime(surface.lock.lockedAt, "HH:mm:ss")}`
+                    text: `LOCKED AT ${Config.formatTimeSeconds(surface.lock.lockedAt)}`
                 }
                 Lbl {
                     anchors.right: parent.right
@@ -151,7 +151,7 @@ WlSessionLockSurface {
 
                 Row {
                     Roll {
-                        value: surface.p2(clock.hours)
+                        value: surface.p2(Config.formatHour(clock.hours))
                         family: Tokens.display
                         weight: Tokens.thin
                         pixelSize: surface.clockPx
@@ -271,7 +271,7 @@ WlSessionLockSurface {
                     anchors.verticalCenter: parent.verticalCenter
 
                     Roll {
-                        value: surface.p2(clock.hours)
+                        value: surface.p2(Config.formatHour(clock.hours))
                         family: Tokens.display
                         weight: Tokens.thin
                         pixelSize: 220

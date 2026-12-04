@@ -69,6 +69,9 @@ Singleton {
     readonly property alias desktop: adapter.desktop
     readonly property alias transfer: adapter.transfer
     readonly property alias hud: adapter.hud
+    readonly property alias edgeRuler: adapter.edgeRuler
+    readonly property alias notch: adapter.notch
+    readonly property alias hairline: adapter.hairline
     readonly property list<string> styles: ["lab", "rim", "ledger", "capsule", "signal", "poster", "frame", "classic"]
 
     // writes config.json back through the adapter (keys are preserved)
@@ -108,6 +111,7 @@ Singleton {
         }
 
         function accent(name: string): void {
+            adapter.appearance.autoWallpaperAccent = false;
             if (/^#[0-9a-fA-F]{6}$/.test(name)) {
                 root.setValue("appearance", "accent", name.toLowerCase());
                 return;
@@ -128,6 +132,7 @@ Singleton {
 
     function setAppearance(key: string, value: string, allowed: list<string>): void {
         if (key === "accent" && /^#[0-9a-fA-F]{6}$/.test(value)) {
+            adapter.appearance.autoWallpaperAccent = false;
             adapter.appearance.accent = value.toLowerCase();
             file.writeAdapter();
             return;
@@ -136,6 +141,8 @@ Singleton {
             console.warn("Config: unknown", key, value);
             return;
         }
+        if (key === "accent")
+            adapter.appearance.autoWallpaperAccent = false;
         adapter.appearance[key] = value;
         file.writeAdapter();
     }
@@ -143,6 +150,32 @@ Singleton {
     function setDesktop(key: string, value: bool): void {
         adapter.desktop[key] = value;
         file.writeAdapter();
+    }
+
+    function formatHour(h: int): int {
+        if (!adapter.appearance.use12Hour)
+            return h;
+        const mod = h % 12;
+        return mod === 0 ? 12 : mod;
+    }
+
+    function formatTime(d: date): string {
+        return Qt.formatTime(d, adapter.appearance.use12Hour ? "hh:mm AP" : "HH:mm");
+    }
+
+    function formatTimeShort(d: date): string {
+        if (!adapter.appearance.use12Hour)
+            return Qt.formatTime(d, "HH:mm");
+        const h = formatHour(d.getHours());
+        return `${String(h).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function formatTimeSeconds(d: date): string {
+        return Qt.formatTime(d, adapter.appearance.use12Hour ? "hh:mm:ss AP" : "HH:mm:ss");
+    }
+
+    function formatDateTimeShort(d: date): string {
+        return Qt.formatDateTime(d, adapter.appearance.use12Hour ? "MM.dd hh:mm AP" : "MM.dd HH:mm");
     }
 
     function toggleBarItem(listKey: string, id: string): void {
@@ -190,9 +223,11 @@ Singleton {
                 property string type: "geometric"   // geometric | industrial | technical
                 property bool glyph: true       // the background letter drawn on the wallpaper
                 property bool zh: false         // the Traditional Chinese annotations next to the labels
+                property bool use12Hour: false  // 12-hour vs 24-hour clock format
                 property string wallpaperMode: "drawn" // drawn | image
                 property string wallpaperDir: ""       // custom folder, empty = ~/Pictures/...
                 property string wallpaperImage: ""
+                property bool autoWallpaperAccent: false
                 property bool syncWmBorders: false
             }
             property JsonObject animation: JsonObject {
@@ -288,6 +323,12 @@ Singleton {
             property JsonObject nightLight: JsonObject {
                 property bool enabled: false
                 property int temp: 4500
+                property bool auto: false
+                property string autoMode: "sun"       // "sun" | "custom"
+                property string startTime: "20:00"    // HH:mm
+                property string endTime: "06:30"      // HH:mm
+                property bool gradual: true
+                property int transitionMinutes: 30
             }
             property JsonObject idle: JsonObject {
                 property bool inhibitWhenAudio: true
@@ -340,9 +381,29 @@ Singleton {
                 property bool enabled: true
                 property string style: "minimal"   // minimal | gauge
                 property bool hideOnEmptyDesktop: true
-                property string position: "top-right"   // top-right | top-left | bottom-right | bottom-left
+                property bool fadeOnHover: true
+                property int autoHideSeconds: 0    // 0 = always stay, >0 = peek for N seconds on workspace switch
+                property string position: "top-right"   // top-right | top-center | top-left | bottom-right | bottom-center | bottom-left
                 property real opacity: 0.72
                 property list<string> items: ["time", "battery", "cpu", "temp", "mem", "net", "vol", "ws"]
+            }
+            property JsonObject edgeRuler: JsonObject {
+                property bool enabled: false
+                property string side: "right"      // left | right
+                property bool showBattery: true
+                property bool showTime: true
+                property bool binaryClock: false
+            }
+            property JsonObject notch: JsonObject {
+                property bool enabled: false
+                property bool showTime: true
+                property bool showBattery: true
+                property bool binaryClock: false
+            }
+            property JsonObject hairline: JsonObject {
+                property bool enabled: false
+                property string edge: "top"        // top | bottom
+                property string source: "battery"  // battery | time | media | cpu
             }
         }
     }

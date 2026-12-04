@@ -33,6 +33,14 @@ Item {
     Component.onCompleted: syncHsvFromAccent()
 
     Connections {
+        target: Tokens
+
+        function onAccentChanged(): void {
+            root.syncHsvFromAccent();
+        }
+    }
+
+    Connections {
         target: Wallpaper
 
         function onListChanged(): void {
@@ -397,6 +405,57 @@ Item {
                                 root.syncHsvFromAccent();
                             }
                         }
+                    }
+                }
+            }
+
+            Check {
+                width: parent.width
+                title: "ACCENT FROM WALLPAPER"
+                zh: "隨桌布自動取色"
+                note: Wallpaper.path ? `AUTO-PICK ACCENT FROM ACTIVE WALLPAPER (${Wallpaper.suggestedAccent.toUpperCase() || "—"})` : "SELECT AN IMAGE WALLPAPER FIRST"
+                on: Config.appearance.autoWallpaperAccent
+                onToggled: Config.setValue("appearance", "autoWallpaperAccent", !Config.appearance.autoWallpaperAccent)
+            }
+
+            Flow {
+                visible: Wallpaper.palette.length > 0
+                width: parent.width
+                spacing: 8
+
+                Repeater {
+                    model: Wallpaper.palette
+
+                    Rectangle {
+                        id: wpSw
+
+                        required property color modelData
+                        readonly property string hex: Wallpaper.colorToHex(modelData)
+                        readonly property bool cur: String(Tokens.accent).toLowerCase() === hex
+
+                        width: 34
+                        height: 24
+                        color: modelData
+                        border.width: cur ? 2 : 1
+                        border.color: cur ? Tokens.fg : Tokens.line2
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Config.setAppearance("accent", wpSw.hex, []);
+                                root.syncHsvFromAccent();
+                            }
+                        }
+                    }
+                }
+
+                Btn {
+                    text: "PICK BEST"
+                    icon: "auto_awesome"
+                    onClicked: {
+                        Wallpaper.applyWallpaperAccent();
+                        root.syncHsvFromAccent();
                     }
                 }
             }
