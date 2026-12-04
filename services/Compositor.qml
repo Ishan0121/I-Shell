@@ -93,6 +93,7 @@ Singleton {
     }
 
     property bool _umbrielHasWindowCounts: false
+    property bool _umbrielHasJsonWindows: false
 
     function workspaceHasWindows(monitor, workspace): bool {
         if ((workspace?.windows ?? 0) > 0)
@@ -137,6 +138,13 @@ Singleton {
                 Quickshell.execDetached(["niri", "msg", "output", m[1], "vrr", mode]);
                 debounce.restart();
             }
+        } else if (isHyprland) {
+            const m = key.match(/^output\.([^.]+)\.vrr$/);
+            if (m) {
+                const mode = value === "true" || value === "on" ? "1" : "0";
+                Quickshell.execDetached(["hyprctl", "keyword", "misc:vrr", mode]);
+                debounce.restart();
+            }
         }
     }
 
@@ -165,21 +173,44 @@ Singleton {
         }
     }
 
-    function switchWorkspace(name: string): void {
+    function workspaceLabel(mon, ws): string {
+        if (!ws)
+            return "";
+        const rawName = String(ws.name ?? ws.id ?? "");
+        const shortName = rawName.replace(/^[^:]+:/, "");
+        if (!isNiri && !isUmbriel)
+            return shortName.toUpperCase();
+        if (shortName !== "" && !/^\d+$/.test(shortName))
+            return shortName.toUpperCase();
+        const monName = mon?.name ?? "";
+        const scoped = monName ? workspaces.filter(w => !w.output || w.output === monName) : workspaces.slice();
+        const slotOf = w => {
+            const sn = String(w.name ?? "").replace(/^[^:]+:/, "");
+            const pn = /^\d+$/.test(sn) ? parseInt(sn, 10) : 0;
+            return (Number(w.idx) > 0 ? Number(w.idx) : 0) || (pn > 0 ? pn : 0) || (Number(w.id) > 0 ? Number(w.id) : 0);
+        };
+        const sorted = scoped.slice().sort((a, b) => slotOf(a) - slotOf(b));
+        const pos = sorted.findIndex(w => (ws.name && w.name === ws.name) || (ws.id !== undefined && w.id === ws.id));
+        return pos >= 0 ? String(pos + 1) : shortName.toUpperCase();
+    }
+
+    function switchWorkspace(name: string, output = ""): void {
         if (!name)
             return;
+        const m = name.match(/^([^:]+):(.+)$/);
+        const out = output || (m ? m[1] : "");
+        const wsName = m ? m[2] : name;
         if (isHyprland) {
-            const ws = /^\d+$/.test(name) ? Number(name) : JSON.stringify(name);
+            const ws = /^\d+$/.test(wsName) ? Number(wsName) : JSON.stringify(wsName);
             Quickshell.execDetached(["hyprctl", "eval", `hl.dispatch(hl.dsp.focus({ workspace = ${ws} }))`]);
             wsRefreshTimer.restart();
         } else if (isNiri) {
-            msg(["focus-workspace", name]);
+            msg(["focus-workspace", wsName]);
         } else if (isUmbriel) {
-            const m = name.match(/^([^:]+):(.+)$/);
-            if (m)
-                msg(["workspace-switch", m[2], "--output", m[1]]);
+            if (out)
+                msg(["workspace-switch", wsName, "--output", out]);
             else
-                msg(["workspace-switch", name]);
+                msg(["workspace-switch", wsName]);
         }
     }
 
@@ -208,12 +239,21 @@ Singleton {
     function focusWindow(windowId: string): void {
         if (!windowId)
             return;
-        if (isHyprland)
-            msg(["dispatch", "focuswindow", `address:${windowId}`]);
-        else if (isNiri)
+        if (isHyprland) {
+            const win = toplevels.find(t => String(t.address) === String(windowId) || String(t.id) === String(windowId));
+            if (win && win.width > 0 && win.height > 0 && win.x !== undefined && win.y !== undefined) {
+                const cx = Math.round(win.x + win.width / 2);
+                const cy = Math.round(win.y + win.height / 2);
+                Quickshell.execDetached(["hyprctl", "--batch", `dispatch focuswindow address:${windowId} ; dispatch movecursor ${cx} ${cy}`]);
+            } else {
+                msg(["dispatch", "focuswindow", `address:${windowId}`]);
+            }
+        } else if (isNiri) {
             msg(["focus-window", "--id", String(windowId)]);
-        else if (isUmbriel)
-            msg(["window-focus", String(windowId)]);
+        } else if (isUmbriel) {
+            if (windowId && !String(windowId).startsWith("win-"))
+                msg(["window-focus-warp", String(windowId)]);
+        }
     }
 
     function closeWindow(windowId: string): void {
@@ -842,7 +882,7 @@ Singleton {
                     root._rebuildWindows(root._parseHyprWindows(text));
                 else if (root.isNiri)
                     root._rebuildWindows(root._parseNiriWindows(text));
-                else if (root.isUmbriel)
+                else if (root.isUmbriel && !root._umbrielHasJsonWindows)
                     root._rebuildWindows(root._parseWindows(text));
                 else
                     root._rebuildWindows([]);
@@ -917,6 +957,7 @@ Singleton {
                             root._umbrielHasWindowCounts = true;
                             root._workspaceList = ev.data.map(w => ({
                                 id: w.id ?? w.index ?? 0,
+                                idx: w.index !== undefined ? Number(w.index) : undefined,
                                 name: String(w.id ?? w.name ?? ""),
                                 output: w.output ?? "",
                                 focused: !!(w.focused || w.active),
@@ -926,6 +967,7 @@ Singleton {
                             return;
                         }
                         if (ev.event === "windows") {
+                            root._umbrielHasJsonWindows = true;
                             root._rebuildWindows(ev.data.map(w => ({
                                 id: String(w.id ?? ""),
                                 appId: w.app_id ?? "",

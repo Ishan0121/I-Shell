@@ -524,12 +524,16 @@ Singleton {
         id: activateDelay
 
         property var targetWayland: null
+        property string targetWinId: ""
 
         interval: 60
         onTriggered: {
             if (targetWayland)
                 targetWayland.activate();
+            if (targetWinId !== "" && !targetWinId.startsWith("win-"))
+                Compositor.focusWindow(targetWinId);
             targetWayland = null;
+            targetWinId = "";
         }
     }
 
@@ -542,6 +546,8 @@ Singleton {
                 ?? Compositor.toplevels.find(t => t.title === w.title)
                 ?? null;
             const wsName = u?.workspace?.name ?? "";
+            const winId = u ? String(u.address || u.id || "") : "";
+            const outName = u?.output ?? "";
             return {
                 kind: "window",
                 title: w.title || w.appId || "Window",
@@ -550,13 +556,11 @@ Singleton {
                 icon: "web_asset",
                 hint: w.activated ? "active" : (wsName ? `ws ${wsName}` : "focus"),
                 run: () => {
-                    if (wsName) {
-                        Compositor.switchWorkspace(wsName);
-                        activateDelay.targetWayland = w;
-                        activateDelay.restart();
-                    } else {
-                        w.activate();
-                    }
+                    if (wsName && !Compositor.isUmbriel)
+                        Compositor.switchWorkspace(wsName, outName);
+                    activateDelay.targetWayland = w;
+                    activateDelay.targetWinId = winId;
+                    activateDelay.restart();
                 }
             };
         });

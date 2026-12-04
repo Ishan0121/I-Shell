@@ -44,15 +44,11 @@ PanelWindow {
     }
 
     // ── Items ───────────────────────────────────────────────────────────
-    readonly property string wsLabel: {
-        const w = root.monitor?.activeWorkspace;
-        if (!w) return "";
-        return String(w.name ?? w.id ?? "").replace(/^[^:]+:/, "").toUpperCase();
-    }
+    readonly property string wsLabel: Compositor.workspaceLabel(root.monitor, root.monitor?.activeWorkspace)
 
     function itemAvailable(k) {
         switch (k) {
-        case "time": case "cpu": case "temp": case "mem": case "net": case "vol":
+        case "time": case "cpu": case "temp": case "mem": case "net": case "netspeed": case "vol":
             return true;
         case "battery":
             return Battery.laptop;
@@ -73,6 +69,7 @@ PanelWindow {
         case "temp":    return "TMP";
         case "mem":     return "MEM";
         case "net":     return "NET";
+        case "netspeed": return "SPD";
         case "vol":     return "VOL";
         case "ws":      return "WS";
         default:        return "";
@@ -100,6 +97,8 @@ PanelWindow {
         case "net":
             if (Net.wiredConnected) return "ETH";
             { const w = wifiRatio(); return w >= 0 ? pct(w) : "OFF"; }
+        case "netspeed":
+            return `↓${Resources.formatSpeed(Resources.netRx)} ↑${Resources.formatSpeed(Resources.netTx)}`;
         case "vol":     return Audio.muted ? "MUTE" : pct(Audio.volume);
         case "ws":      return wsLabel;
         default:        return "";

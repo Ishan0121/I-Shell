@@ -182,7 +182,7 @@ Scope {
                             Tag { anchors.verticalCenter: parent.verticalCenter; text: "KEYBINDS" }
                             Txt {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "I-SHELL · NOCTALIA · UMBRIEL"
+                                text: `I-SHELL · ${Compositor.compositor.toUpperCase()}`
                                 color: Tokens.fg
                                 font.family: Tokens.display
                                 font.weight: Tokens.bold

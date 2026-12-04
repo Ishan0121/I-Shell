@@ -24,6 +24,17 @@ Singleton {
 
     readonly property real memRatio: memTotal > 0 ? memUsed / memTotal : 0
 
+    function formatSpeed(bps: real): string {
+        const b = Math.max(0, bps || 0);
+        if (b >= 1073741824)
+            return `${(b / 1073741824).toFixed(1)}G`;
+        if (b >= 1048576)
+            return `${(b / 1048576).toFixed(1)}M`;
+        if (b >= 1024)
+            return `${Math.round(b / 1024)}K`;
+        return `${Math.round(b)}B`;
+    }
+
     function fmtBytes(b: real, decimals: int): string {
         const units = ["B", "K", "M", "G", "T"];
         let i = 0;

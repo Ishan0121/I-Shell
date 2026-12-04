@@ -333,15 +333,21 @@ Item {
                 // Niri and Umbriel use dynamic ordered workspaces (populated + 1 trailing empty)
                 // managed entirely by the compositor; never pad or invent skipped slots.
                 if (Compositor.isNiri || Compositor.isUmbriel) {
-                    return scoped.slice().sort((a, b) => slotOf(a) - slotOf(b)).map(w => ({
-                        id: w.id,
-                        idx: w.idx ?? slotOf(w),
-                        name: w.name,
-                        output: w.output,
-                        focused: !!w.focused,
-                        active: !!w.active,
-                        windows: winCountFor(w)
-                    }));
+                    return scoped.slice().sort((a, b) => slotOf(a) - slotOf(b)).map((w, i) => {
+                        const sn = String(w.name ?? "").replace(/^[^:]+:/, "");
+                        const isNum = sn === "" || /^\d+$/.test(sn);
+                        return {
+                            id: w.id,
+                            idx: i + 1,
+                            label: isNum ? String(i + 1) : sn.toUpperCase(),
+                            switchTarget: isNum ? String(i + 1) : sn,
+                            name: w.name,
+                            output: w.output,
+                            focused: !!w.focused,
+                            active: !!w.active,
+                            windows: winCountFor(w)
+                        };
+                    });
                 }
 
                 // Hyprland: fixed numbered slots (at least 1..5) so users can jump to any slot.
@@ -407,7 +413,7 @@ Item {
                             cur = 0;
                         const next = (cur + step + list.length) % list.length;
                         if (next !== cur)
-                            Compositor.switchWorkspace(list[next].name);
+                            Compositor.switchWorkspace(list[next].switchTarget ?? list[next].name, root.monitor?.name ?? "");
                         event.accepted = true;
                     }
                 }
@@ -420,7 +426,7 @@ Item {
 
                         required property var modelData
                         readonly property bool active: !!modelData.active || !!modelData.focused || modelData.name === onScreen.name
-                        readonly property string shortWs: String(modelData.name ?? "").replace(/^[^:]+:/, "").toUpperCase()
+                        readonly property string shortWs: modelData.label ?? String(modelData.name ?? "").replace(/^[^:]+:/, "").toUpperCase()
 
                         width: Math.max(24, wsLbl.implicitWidth + 12)
                         height: 22
@@ -446,7 +452,7 @@ Item {
                             anchors.fill: parent
                             preventStealing: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Compositor.switchWorkspace(wsBtn.modelData.name)
+                            onClicked: Compositor.switchWorkspace(wsBtn.modelData.switchTarget ?? wsBtn.modelData.name, root.monitor?.name ?? "")
                         }
                     }
                 }

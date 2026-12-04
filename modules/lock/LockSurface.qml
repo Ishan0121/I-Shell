@@ -89,7 +89,7 @@ WlSessionLockSurface {
                 }
                 Lbl {
                     topPadding: 10
-                    text: surface.primary ? "UMBRIEL · WAYLAND SESSION" : "SECONDARY · SEALED"
+                    text: surface.primary ? `${Compositor.compositor.toUpperCase()} · WAYLAND SESSION` : "SECONDARY · SEALED"
                     color: Tokens.fg2
                     size: 11
                 }

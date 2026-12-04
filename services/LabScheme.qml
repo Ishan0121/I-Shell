@@ -36,8 +36,13 @@ Singleton {
         render.command = ["sh", "-c", `"$0" set --name lab --flavour "$1" --mode "$2" >/dev/null${push}`, schemeBin, accent, mode];
         render.running = true;
         if (Config.appearance.syncWmBorders) {
-            Quickshell.execDetached(["umbriel", "config", "set", "colors.border.focused", `"#${border}ff"`]);
-            Quickshell.execDetached(["umbriel", "config", "set", "colors.border.unfocused", `"#${borderInactive}ff"`]);
+            if (Compositor.isUmbriel) {
+                Quickshell.execDetached(["umbriel", "config", "set", "colors.border.focused", `"#${border}ff"`]);
+                Quickshell.execDetached(["umbriel", "config", "set", "colors.border.unfocused", `"#${borderInactive}ff"`]);
+            } else if (Compositor.isHyprland) {
+                Quickshell.execDetached(["hyprctl", "keyword", "general:col.active_border", `rgb(${border})`]);
+                Quickshell.execDetached(["hyprctl", "keyword", "general:col.inactive_border", `rgb(${borderInactive})`]);
+            }
         }
     }
 

@@ -316,6 +316,7 @@ Item {
                         ["temp", "TEMP"],
                         ["mem", "MEM"],
                         ["net", "NET"],
+                        ["netspeed", "NET SPEED"],
                         ["vol", "VOL"],
                         ["ws", "WS"]
                     ]

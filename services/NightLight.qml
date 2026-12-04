@@ -17,6 +17,7 @@ Singleton {
     property int autoTemp: 6500
     property int _lastAppliedTemp: -1
     property bool _lastAppliedState: false
+    property string _lastCmd: ""
 
     readonly property bool enabled: Config.nightLight.auto ? autoActive : Config.nightLight.enabled
     readonly property int temp: Config.nightLight.temp
@@ -92,6 +93,13 @@ Singleton {
             }
         }
 
+        // wlsunset handles its own continuous schedule & smooth transition in-process
+        // without restarting; only other backends need periodic re-apply.
+        if (backend === "wlsunset") {
+            apply();
+            return;
+        }
+
         const stateChanged = autoActive !== _lastAppliedState;
         const tempChanged = autoActive && Math.abs(autoTemp - _lastAppliedTemp) >= 25;
         if (stateChanged || tempChanged)
@@ -122,26 +130,52 @@ Singleton {
     function apply(): void {
         if (!available)
             return;
-        const active = enabled;
-        const applyK = Math.max(2500, Math.min(6500, currentTemp));
-        proc.running = false;
-        _lastAppliedState = active;
-        _lastAppliedTemp = applyK;
-        if (!active || applyK >= 6500)
+
+        let nextCmd = [];
+        if (backend === "wlsunset" && Config.nightLight.auto) {
+            const nightK = Math.max(2500, Math.min(6499, Config.nightLight.temp));
+            const sunrise = formatMinutes(scheduleEndMin);
+            const sunset = formatMinutes(scheduleStartMin);
+            const durSec = Config.nightLight.gradual ? Math.max(1, Config.nightLight.transitionMinutes * 60) : 1;
+            nextCmd = ["wlsunset", "-S", sunrise, "-s", sunset, "-d", String(durSec), "-t", String(nightK), "-T", "6500"];
+        } else {
+            const active = enabled;
+            const applyK = Math.max(2500, Math.min(6500, currentTemp));
+            _lastAppliedState = active;
+            _lastAppliedTemp = applyK;
+            if (!active || applyK >= 6500) {
+                if (proc.running)
+                    proc.running = false;
+                _lastCmd = "";
+                return;
+            }
+            if (backend === "wlsunset")
+                nextCmd = ["wlsunset", "-T", String(Math.min(6500, applyK + 1)), "-t", String(Math.min(6499, applyK))];
+            else if (backend === "hyprsunset")
+                nextCmd = ["hyprsunset", "-t", String(applyK)];
+            else if (backend === "gammastep")
+                nextCmd = ["gammastep", "-O", String(applyK)];
+        }
+
+        const cmdStr = nextCmd.join(" ");
+        if (proc.running && cmdStr === _lastCmd)
             return;
-        if (backend === "wlsunset")
-            proc.command = ["wlsunset", "-T", String(applyK + 1), "-t", String(applyK)];
-        else if (backend === "hyprsunset")
-            proc.command = ["hyprsunset", "-t", String(applyK)];
-        else if (backend === "gammastep")
-            proc.command = ["gammastep", "-O", String(applyK)];
-        proc.running = true;
+
+        proc.running = false;
+        _lastCmd = cmdStr;
+        if (nextCmd.length > 0) {
+            proc.command = nextCmd;
+            proc.running = true;
+        }
     }
 
-    onEnabledChanged: apply()
+    onEnabledChanged: {
+        if (!(backend === "wlsunset" && Config.nightLight.auto))
+            apply();
+    }
     onTempChanged: {
         if (Config.nightLight.auto)
-            evaluateSchedule();
+            reapply.restart();
         else if (enabled)
             reapply.restart();
     }
@@ -166,7 +200,7 @@ Singleton {
             root.evaluateSchedule();
         }
         function onTransitionMinutesChanged(): void {
-            root.evaluateSchedule();
+            reapply.restart();
         }
     }
 
@@ -197,7 +231,11 @@ Singleton {
         id: reapply
 
         interval: 250
-        onTriggered: root.apply()
+        onTriggered: {
+            if (Config.nightLight.auto)
+                root.evaluateSchedule();
+            root.apply();
+        }
     }
 
     Process {
@@ -211,8 +249,7 @@ Singleton {
                 if (root.available) {
                     if (Config.nightLight.auto)
                         root.evaluateSchedule();
-                    if (root.enabled)
-                        root.apply();
+                    root.apply();
                 }
             }
         }

@@ -165,7 +165,7 @@ Rectangle {
             columnSpacing: 28
 
             Repeater {
-                model: [["SESSION", "UMBRIEL / WAYLAND"], ["KERNEL", Sys.kernel], ["UPTIME", Sys.uptime], ["ATTEMPTS", root.p2(root.lock.attempts)]]
+                model: [["SESSION", `${Compositor.compositor.toUpperCase()} / WAYLAND`], ["KERNEL", Sys.kernel], ["UPTIME", Sys.uptime], ["ATTEMPTS", root.p2(root.lock.attempts)]]
 
                 Item {
                     required property var modelData

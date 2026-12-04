@@ -205,7 +205,7 @@ PanelWindow {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: onScreen.name.replace(/^[^:]+:/, "").toUpperCase()
+                    text: Compositor.workspaceLabel(root.monitor, onScreen.workspace)
                     color: Tokens.fg
                     font.family: Tokens.mono
                     font.weight: Tokens.bold
@@ -317,6 +317,35 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Net.wiredConnected ? "LAN" : Net.activeWifi ? `${Math.round(Net.activeWifi.signalStrength * 100)}%` : "OFF"
                     color: (Net.wiredConnected || Net.activeWifi) ? Tokens.fg : Tokens.mute
+                    font.family: Tokens.mono
+                    font.weight: Tokens.bold
+                    font.pixelSize: 11
+                }
+            }
+
+            // Net Speed (Download / Upload)
+            Row {
+                visible: root.items.includes("netspeed")
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 5
+
+                Rectangle {
+                    visible: root.items.includes("net") || root.items.includes("mem") || (root.items.includes("temp") && Resources.cpuTemp > 0) || root.items.includes("cpu") || (root.items.includes("ws") && onScreen.name !== "")
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 12
+                    color: Tokens.line2
+                }
+                Lbl {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "SPD"
+                    color: Tokens.mute
+                    size: 9
+                }
+                Txt {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: `↓${Resources.formatSpeed(Resources.netRx)}/s ↑${Resources.formatSpeed(Resources.netTx)}/s`
+                    color: Tokens.fg
                     font.family: Tokens.mono
                     font.weight: Tokens.bold
                     font.pixelSize: 11
