@@ -3,8 +3,14 @@
         "scale": 0.8
     },
     "appearance": {
+        "accent": "lime",
+        "clockStyle": "editorial",
+        "mode": "ink",
         "opacity": 1,
+        "overviewStyle": "rail",
+        "startupStyle": "doors",
         "style": "lab",
+        "windows": true,
         "zh": false
     },
     "audio": {
@@ -163,8 +169,25 @@
         "showDangerous": false
     },
     "lock": {
+        "autoLock": true,
+        "dpmsTimeout": 180,
+        "lockBeforeSuspend": true,
+        "lockTimeout": 300,
         "pam": "login",
-        "pamDir": ""
+        "pamDir": "",
+        "showSeconds": true,
+        "style": "lab",
+        "suspendTimeout": 900
+    },
+    "nightLight": {
+        "auto": false,
+        "autoMode": "sun",
+        "enabled": false,
+        "endTime": "06:30",
+        "gradual": true,
+        "startTime": "20:00",
+        "temp": 4000,
+        "transitionMinutes": 30
     },
     "notifications": {
         "allMonitors": false,
@@ -201,7 +224,7 @@
         "notificationVolume": 0.7,
         "notifications": true,
         "shutterSound": "camera-shutter.oga",
-        "volume": 0.65,
+        "volume": 0.5,
         "volumeFeedback": true,
         "volumeFeedbackVolume": 0.55,
         "volumeSound": "audio-volume-change.oga",
