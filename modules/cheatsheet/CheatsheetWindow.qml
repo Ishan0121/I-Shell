@@ -109,7 +109,7 @@ Scope {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: root.open ? Quickshell.screens : []
 
         delegate: PanelWindow {
             id: win

@@ -52,9 +52,14 @@ Item {
     Image {
         visible: root.useImage
         anchors.fill: parent
-        source: root.activePath.startsWith("/") ? "file://" + root.activePath : root.activePath
+        source: root.useImage ? (root.activePath.startsWith("/") ? "file://" + root.activePath : root.activePath) : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
+        cache: false
+        sourceSize: Qt.size(
+            Math.max(1, Math.round(width * (root.screen?.devicePixelRatio ?? 1))),
+            Math.max(1, Math.round(height * (root.screen?.devicePixelRatio ?? 1)))
+        )
     }
 
     Rectangle {

@@ -759,6 +759,8 @@ Item {
                         source: whCard.modelData.thumb
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
+                        cache: false
+                        sourceSize: Qt.size(384, 216)
                     }
 
                     // Purity badge

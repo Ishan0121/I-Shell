@@ -12,7 +12,7 @@ Scope {
     id: root
 
     Variants {
-        model: Quickshell.screens
+        model: LocalSend.open ? Quickshell.screens : []
 
         delegate: PanelWindow {
             id: win

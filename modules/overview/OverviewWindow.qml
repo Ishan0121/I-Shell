@@ -15,6 +15,7 @@ Scope {
     id: root
 
     property bool open: false
+    property bool mounted: false
     property bool superTabActive: false
     property string targetScreen: ""
     property int currentIndex: 0
@@ -172,6 +173,7 @@ Scope {
 
     function cycle(delta = 1): void {
         if (!open) {
+            mounted = true;
             captureMissing();
             if (Compositor.activeToplevel)
                 captureWindow(Compositor.activeToplevel);
@@ -194,6 +196,7 @@ Scope {
         if (open) {
             close();
         } else {
+            mounted = true;
             captureMissing();
             if (Compositor.activeToplevel)
                 captureWindow(Compositor.activeToplevel);
@@ -305,7 +308,7 @@ Scope {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: root.mounted ? Quickshell.screens : []
 
         delegate: PanelWindow {
             id: win
@@ -358,6 +361,10 @@ Scope {
                 target: win
                 property: "reveal"
                 easing.type: Easing.BezierSpline
+                onFinished: {
+                    if (!root.open)
+                        root.mounted = false;
+                }
             }
 
             screen: modelData
@@ -576,7 +583,7 @@ Scope {
                     }
 
                     Repeater {
-                        model: root.windows
+                        model: win.visible ? root.windows : []
 
                         Item {
                             id: cardSlot
@@ -660,7 +667,7 @@ Scope {
                                 id: cardFrame
 
                                 readonly property string thumbSource: {
-                                    if (!Config.appearance.windows || Compositor.isHyprland)
+                                    if (!win.visible || !Config.appearance.windows || Compositor.isHyprland)
                                         return "";
                                     const wid = root.resolveThumbId(cardSlot.modelData);
                                     const ver = wid ? (root.thumbVersions[wid] ?? 0) : 0;
@@ -806,7 +813,7 @@ Scope {
                                             smooth: true
                                             mipmap: true
                                             asynchronous: true
-                                            cache: true
+                                            cache: false
                                             source: cardFrame.thumbSource
                                             opacity: cardFrame.hasThumb ? 1 : 0
 
@@ -1080,7 +1087,7 @@ Scope {
                     id: inspectorPane
 
                     readonly property string thumbSource: {
-                        if (!deckStage.cur || !Config.appearance.windows || Compositor.isHyprland)
+                        if (!win.visible || !deckStage.cur || !Config.appearance.windows || Compositor.isHyprland)
                             return "";
                         const wid = root.resolveThumbId(deckStage.cur);
                         const ver = wid ? (root.thumbVersions[wid] ?? 0) : 0;
@@ -1198,7 +1205,7 @@ Scope {
                                 smooth: true
                                 mipmap: true
                                 asynchronous: true
-                                cache: true
+                                cache: false
                                 source: inspectorPane.thumbSource
                                 opacity: inspectorPane.hasThumb ? 1 : 0
 

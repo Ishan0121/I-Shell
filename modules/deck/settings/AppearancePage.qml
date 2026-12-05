@@ -903,6 +903,7 @@ Item {
                         source: "file://" + wpCard.modelData
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
+                        cache: false
                         sourceSize: Qt.size(320, 180)
                     }
 

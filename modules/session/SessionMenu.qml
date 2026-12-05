@@ -14,6 +14,7 @@ Scope {
     id: root
 
     property bool open: false
+    property bool mounted: false
     property string targetScreen: ""
     property int focusedIdx: 0
     property string armedId: ""
@@ -28,6 +29,7 @@ Scope {
     ]
 
     function show(screenName = ""): void {
+        mounted = true;
         targetScreen = screenName || (Compositor.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? "");
         focusedIdx = 0;
         disarm();
@@ -118,7 +120,7 @@ Scope {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: root.mounted ? Quickshell.screens : []
 
         delegate: PanelWindow {
             id: win
@@ -144,6 +146,10 @@ Scope {
                 target: win
                 property: "reveal"
                 easing.type: Easing.BezierSpline
+                onFinished: {
+                    if (!root.open)
+                        root.mounted = false;
+                }
             }
 
             screen: modelData

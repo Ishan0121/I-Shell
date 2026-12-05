@@ -8,6 +8,7 @@
 
 import QtQuick
 import Quickshell
+import "config"
 import "services"
 import "modules/wall"
 import "modules/frame"
@@ -66,20 +67,24 @@ ShellRoot {
                 screen: scope.modelData
             }
 
-            CornerHud {
-                screen: scope.modelData
+            Loader {
+                active: Config.hud.enabled
+                sourceComponent: CornerHud { screen: scope.modelData }
             }
 
-            EdgeRuler {
-                screen: scope.modelData
+            Loader {
+                active: Config.edgeRuler.enabled
+                sourceComponent: EdgeRuler { screen: scope.modelData }
             }
 
-            MicroNotch {
-                screen: scope.modelData
+            Loader {
+                active: Config.notch.enabled
+                sourceComponent: MicroNotch { screen: scope.modelData }
             }
 
-            HairlineMeter {
-                screen: scope.modelData
+            Loader {
+                active: Config.hairline.enabled
+                sourceComponent: HairlineMeter { screen: scope.modelData }
             }
 
             Deck {

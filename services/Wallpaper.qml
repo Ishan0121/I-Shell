@@ -167,7 +167,7 @@ Singleton {
     ColorQuantizer {
         id: quantizer
 
-        source: root.path ? (root.path.startsWith("/") ? "file://" + root.path : root.path) : ""
+        source: Config.appearance.autoWallpaperAccent && root.path ? (root.path.startsWith("/") ? "file://" + root.path : root.path) : ""
         depth: 3
         rescaleSize: 64
         onColorsChanged: {
