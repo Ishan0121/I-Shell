@@ -73,6 +73,21 @@ Scope {
         return String(n).padStart(2, "0");
     }
 
+    function safeIcon(appId: string, entry): string {
+        const raw = String(entry?.icon ?? appId ?? "");
+        if (raw) {
+            const p = Quickshell.iconPath(raw, true);
+            if (p)
+                return p;
+            if (raw.startsWith("chrome-") || String(appId || "").startsWith("chrome-")) {
+                const c = Quickshell.iconPath("google-chrome", true) || Quickshell.iconPath("web-browser", true);
+                if (c)
+                    return c;
+            }
+        }
+        return Quickshell.iconPath("application-x-executable", true) || "";
+    }
+
     function clampIndex(): void {
         if (windows.length === 0) {
             currentIndex = 0;
@@ -582,7 +597,7 @@ Scope {
                             readonly property real dossierX: Math.round((win.width - win.cardW) / 2 + offset * 14)
                             readonly property real dossierY: offset === 0 ? 0 : (offset > 0 ? 1 : -1) * (36 + dist * 28)
                             readonly property var appEntry: DesktopEntries.heuristicLookup(modelData.appId)
-                            readonly property string iconSource: Quickshell.iconPath(appEntry?.icon ?? modelData.appId, "application-x-executable")
+                            readonly property string iconSource: root.safeIcon(modelData.appId, appEntry)
 
                             visible: win.isCarousel ? dist <= 4 : (win.isDossier ? dist <= 5 : true)
                             x: win.isCarousel ? carouselX : (win.isGrid ? gridX : (win.isDossier ? dossierX : (index * stage.step)))
@@ -926,7 +941,7 @@ Scope {
 
                 readonly property var cur: root.windows[root.currentIndex] ?? null
                 readonly property var curEntry: cur ? DesktopEntries.heuristicLookup(cur.appId) : null
-                readonly property string curIcon: cur ? Quickshell.iconPath(curEntry?.icon ?? cur.appId, "application-x-executable") : ""
+                readonly property string curIcon: cur ? root.safeIcon(cur.appId, curEntry) : ""
 
                 visible: root.windows.length > 0 && win.isDeck
                 opacity: win.reveal
@@ -970,7 +985,7 @@ Scope {
 
                             readonly property bool sel: index === root.currentIndex
                             readonly property var appEntry: DesktopEntries.heuristicLookup(modelData.appId)
-                            readonly property string iconSrc: Quickshell.iconPath(appEntry?.icon ?? modelData.appId, "application-x-executable")
+                            readonly property string iconSrc: root.safeIcon(modelData.appId, appEntry)
 
                             width: ledgerList.width
                             height: 50

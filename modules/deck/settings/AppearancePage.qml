@@ -704,15 +704,55 @@ Item {
                     }
                 }
             }
-            Level {
+            Column {
                 width: (parent.width - 48) / 2
-                title: "MOTION · 0 = OFF"
-                zh: "動畫速度"
-                readout: Config.animSpeed.toFixed(1)
-                segments: 20
-                value: Config.animSpeed / 2
-                defaultValue: 0.4
-                onPicked: v => Config.setValue("animation", "scale", Math.round(v * 20) / 10)
+                spacing: 0
+
+                Level {
+                    width: parent.width
+                    title: "MOTION · 0 = OFF"
+                    zh: "動畫速度"
+                    readout: Config.animSpeed.toFixed(1)
+                    segments: 20
+                    value: Config.animSpeed / 2
+                    defaultValue: 0.4
+                    onPicked: v => Config.setValue("animation", "scale", Math.round(v * 20) / 10)
+                }
+
+                Item { width: 1; height: 12 }
+
+                Check {
+                    width: parent.width
+                    title: "MEDIA PLAYER"
+                    zh: "桌面播放器"
+                    note: "FLOATING TRACK CARD ON DESKTOP"
+                    on: Config.desktop.mediaPlayer === true
+                    onToggled: Config.setDesktop("mediaPlayer", !(Config.desktop.mediaPlayer === true))
+                }
+                Check {
+                    width: parent.width
+                    title: "AUDIO VISUALIZER"
+                    zh: "音訊頻譜"
+                    note: "LIVE SPECTRUM BARS IN DESKTOP MEDIA CARD"
+                    on: Config.desktop.audioVisualizer === true
+                    onToggled: Config.setDesktop("audioVisualizer", !(Config.desktop.audioVisualizer === true))
+                }
+                Check {
+                    width: parent.width
+                    title: "DESKTOP WEATHER"
+                    zh: "桌面天氣"
+                    note: "TEMPERATURE & CONDITION CARD ON DESKTOP"
+                    on: Config.desktop.weather === true
+                    onToggled: Config.setDesktop("weather", !(Config.desktop.weather === true))
+                }
+                Check {
+                    width: parent.width
+                    title: "SYSTEM STATS"
+                    zh: "系統監控"
+                    note: "CPU, RAM & TEMPERATURE METERS ON DESKTOP"
+                    on: Config.desktop.systemStats === true
+                    onToggled: Config.setDesktop("systemStats", !(Config.desktop.systemStats === true))
+                }
             }
         }
 
@@ -925,76 +965,6 @@ Item {
                 text: "BROWSE, FILTER (SFW / SKETCHY / NSFW), SORT & APPLY"
                 color: Tokens.mute
                 size: 9
-            }
-        }
-
-        Item { width: 1; height: 24 }
-
-        Sub {
-            width: parent.width
-            en: "DESKTOP WIDGETS"
-            zh: "桌面元件"
-            resettable: true
-            onReset: Config.resetSection("desktop")
-        }
-
-        Column {
-            topPadding: 10
-            width: parent.width
-            spacing: 0
-
-            Repeater {
-                model: [
-                    ["mediaPlayer", "MEDIA PLAYER", "FLOATING TRACK CARD ON DESKTOP"],
-                    ["audioVisualizer", "AUDIO VISUALIZER", "LIVE SPECTRUM BARS IN DESKTOP MEDIA CARD"],
-                    ["weather", "DESKTOP WEATHER", "TEMPERATURE & CONDITION CARD ON DESKTOP"],
-                    ["systemStats", "SYSTEM STATS", "CPU, RAM & TEMPERATURE METERS ON DESKTOP"]
-                ]
-
-                Item {
-                    id: deskRow
-
-                    required property var modelData
-                    readonly property bool on: Config.desktop[modelData[0]] === true
-
-                    width: parent.width
-                    height: 46
-
-                    Row {
-                        anchors.fill: parent
-                        spacing: 12
-
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 14
-                            height: 14
-                            color: deskRow.on ? Tokens.accent : "transparent"
-                            border.width: 1
-                            border.color: deskRow.on ? Tokens.accent : Tokens.line2
-                        }
-
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 80
-                            spacing: 2
-
-                            Txt { text: deskRow.modelData[1]; color: Tokens.fg; font.family: Tokens.mono; font.pixelSize: 12 }
-                            Lbl { text: deskRow.modelData[2]; color: Tokens.mute; size: 9 }
-                        }
-
-                        Lbl {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: deskRow.on ? "ON" : "OFF"
-                            color: deskRow.on ? Tokens.accent : Tokens.mute
-                            size: 11
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: Config.setDesktop(deskRow.modelData[0], !deskRow.on)
-                    }
-                }
             }
         }
     }

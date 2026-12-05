@@ -29,7 +29,20 @@ Rectangle {
     // blur: it is sampled linearly with no mipmaps, so detail would alias
     property bool soften: false
     readonly property var entry: DesktopEntries.heuristicLookup(appClass)
-    readonly property string icon: Quickshell.iconPath(entry?.icon ?? appClass, "application-x-executable")
+    readonly property string icon: {
+        const raw = String(entry?.icon ?? appClass ?? "");
+        if (raw) {
+            const p = Quickshell.iconPath(raw, true);
+            if (p)
+                return p;
+            if (raw.startsWith("chrome-") || String(appClass || "").startsWith("chrome-")) {
+                const c = Quickshell.iconPath("google-chrome", true) || Quickshell.iconPath("web-browser", true);
+                if (c)
+                    return c;
+            }
+        }
+        return Quickshell.iconPath("application-x-executable", true) || "";
+    }
     readonly property bool viewShows: view.captureSource !== null && view.hasContent
     readonly property bool shows: viewShows || (thumbImg.visible && thumbImg.status === Image.Ready)
 
