@@ -51,7 +51,7 @@ qs -p /path/to/I-Shell
 
 | Keys | Action |
 |---|---|
-| `Mod` (Umbriel) / `Mod+Space` (Niri) | Launcher |
+| `Mod+Space` | Launcher |
 | `Mod+Tab` | Window Overview (cycle & focus) |
 | `Mod+V` | Clipboard history (`cliphist`) |
 | `Mod+D` | Dashboard |
@@ -67,4 +67,4 @@ In the launcher, `>` opens actions, `=` calculates, `;` searches clipboard histo
 
 ## Credits & Inspiration
 
-The Swiss/industrial paper-and-ink **design language** and visual aesthetic of I-Shell are inspired by **[x-shell](https://github.com/Ishan0121/x-shell)** by [Ishan0121](https://github.com/Ishan0121). I-Shell keeps that design language as its visual foundation while reworking and expanding the features, compositor integrations, and interactive behavior.
+The Swiss/industrial paper-and-ink **design language** and visual aesthetic of I-Shell are inspired by **[x-shell](https://github.com/shinkuan/x-shell.git)** by [shinkuan](https://github.com/shinkuan). I-Shell keeps that design language as its visual foundation while reworking and expanding the features, compositor integrations, and interactive behavior.
