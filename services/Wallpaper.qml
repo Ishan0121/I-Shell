@@ -57,6 +57,10 @@ Singleton {
         if (!p)
             return;
         root.path = p;
+        if (Object.keys(perMonitor).length > 0) {
+            perMonitor = ({});
+            Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "{}" > "$1/monitors.json"', "_", root.dir]);
+        }
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s" "$2" > "$1/path.txt"', "_", root.dir, p]);
         if (Config.appearance.wallpaperMode !== "image")
             Config.setValue("appearance", "wallpaperMode", "image");
