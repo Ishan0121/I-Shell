@@ -52,7 +52,7 @@ check_deps() {
         fi
     done
 
-    local optional_cmds=(wlsunset satty ddcutil brightnessctl cava)
+    local optional_cmds=(wlsunset satty ddcutil brightnessctl cava gcc pkg-config)
     local missing_opt=()
     for cmd in "${optional_cmds[@]}"; do
         if ! command -v "$cmd" >/dev/null 2>&1; then
@@ -65,7 +65,7 @@ check_deps() {
     else
         warn "Missing core commands: ${missing_cmds[*]}"
         if [[ "$SKIP_DEPS" == "false" ]] && command -v pacman >/dev/null 2>&1; then
-            local pkgs=(curl python wl-clipboard cliphist wtype grim slurp libqalculate networkmanager bluez-utils pipewire wireplumber)
+            local pkgs=(curl python wl-clipboard cliphist wtype grim slurp libqalculate networkmanager bluez-utils pipewire wireplumber wayland libjpeg-turbo)
             local do_install=false
             if [[ "$AUTO_YES" == "true" ]]; then
                 do_install=true
@@ -76,7 +76,15 @@ check_deps() {
             if [[ "$do_install" == "true" ]]; then
                 sudo pacman -S --needed "${pkgs[@]}"
                 if ! command -v qs >/dev/null 2>&1; then
-                    warn "'qs' (quickshell-git) must be installed from the AUR (e.g. yay -S quickshell-git)."
+                    local aur=""
+                    command -v paru >/dev/null 2>&1 && aur="paru"
+                    command -v yay >/dev/null 2>&1 && aur="yay"
+                    if [[ -n "$aur" ]]; then
+                        info "Installing quickshell-git via $aur..."
+                        "$aur" -S --needed quickshell-git || warn "Failed to install quickshell-git via $aur."
+                    else
+                        warn "'qs' (quickshell-git) must be installed from the AUR (e.g. yay -S quickshell-git)."
+                    fi
                 fi
             fi
         elif [[ "$SKIP_DEPS" == "false" ]]; then
@@ -97,6 +105,10 @@ download_font() {
         ok "Font present: $(basename "$dest")"
         return 0
     fi
+    if ! command -v curl >/dev/null 2>&1; then
+        warn "'curl' not found; skipping download of $(basename "$dest")."
+        return 1
+    fi
     info "Downloading $(basename "$dest")..."
     mkdir -p "$(dirname "$dest")"
     if curl -fsSL "$url" -o "${dest}.tmp" && [[ -s "${dest}.tmp" ]]; then
@@ -104,7 +116,7 @@ download_font() {
         ok "Downloaded $(basename "$dest")"
     else
         rm -f "${dest}.tmp"
-        err "Failed to download $(basename "$dest") from $url"
+        warn "Failed to download $(basename "$dest") from $url"
         return 1
     fi
 }
@@ -114,17 +126,46 @@ setup_fonts() {
     mkdir -p "$FONT_DIR"
 
     download_font "$FONT_DIR/MaterialSymbolsSharp.ttf" \
-        "https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsSharp%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf"
+        "https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsSharp%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" || true
     download_font "$FONT_DIR/MaterialSymbolsRounded.ttf" \
-        "https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf"
+        "https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" || true
     download_font "$FONT_DIR/IBMPlexSans.ttf" \
-        "https://github.com/IBM/plex/raw/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Regular.ttf"
+        "https://github.com/IBM/plex/raw/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Regular.ttf" || true
     download_font "$FONT_DIR/IBMPlexMono-Regular.ttf" \
-        "https://github.com/IBM/plex/raw/master/packages/plex-mono/fonts/complete/ttf/IBMPlexMono-Regular.ttf"
+        "https://github.com/IBM/plex/raw/master/packages/plex-mono/fonts/complete/ttf/IBMPlexMono-Regular.ttf" || true
     download_font "$FONT_DIR/IBMPlexMono-Medium.ttf" \
-        "https://github.com/IBM/plex/raw/master/packages/plex-mono/fonts/complete/ttf/IBMPlexMono-Medium.ttf"
+        "https://github.com/IBM/plex/raw/master/packages/plex-mono/fonts/complete/ttf/IBMPlexMono-Medium.ttf" || true
     download_font "$FONT_DIR/IBMPlexMono-SemiBold.ttf" \
-        "https://github.com/IBM/plex/raw/master/packages/plex-mono/fonts/complete/ttf/IBMPlexMono-SemiBold.ttf"
+        "https://github.com/IBM/plex/raw/master/packages/plex-mono/fonts/complete/ttf/IBMPlexMono-SemiBold.ttf" || true
+}
+
+build_helpers() {
+    local src="$SHELL_DIR/scripts/toplevel-capture.c"
+    local bin="$SHELL_DIR/scripts/toplevel-capture"
+    [[ -f "$src" ]] || return 0
+
+    if [[ -x "$bin" && "$bin" -nt "$src" ]]; then
+        ok "Helper binary present: scripts/toplevel-capture"
+        return 0
+    fi
+
+    if command -v gcc >/dev/null 2>&1 && command -v pkg-config >/dev/null 2>&1 \
+        && pkg-config --exists wayland-client libturbojpeg; then
+        info "Building native window-capture helper (scripts/toplevel-capture)..."
+        if gcc -O2 -Wall -Wextra -o "$bin" "$src" \
+            "$SHELL_DIR/scripts/proto/ext-foreign-toplevel-list-v1-protocol.c" \
+            "$SHELL_DIR/scripts/proto/ext-image-capture-source-v1-protocol.c" \
+            "$SHELL_DIR/scripts/proto/ext-image-copy-capture-v1-protocol.c" \
+            $(pkg-config --cflags --libs wayland-client libturbojpeg); then
+            ok "Built scripts/toplevel-capture"
+        else
+            warn "Failed to build scripts/toplevel-capture (window previews will fall back to icons on non-Hyprland compositors)."
+        fi
+    elif [[ -x "$bin" ]]; then
+        ok "Using prebuilt scripts/toplevel-capture"
+    else
+        warn "Skipping scripts/toplevel-capture build (requires gcc, pkg-config, wayland-client, libturbojpeg)."
+    fi
 }
 
 # ── 3. Default config, state dirs & helper binaries ─────────────────────────
@@ -171,6 +212,7 @@ setup_shell_files() {
 # ── Run ─────────────────────────────────────────────────────────────────────
 check_deps
 setup_fonts
+build_helpers
 setup_shell_files
 
 cat <<EOF
