@@ -188,7 +188,7 @@ Item {
                 readout: `${Config.borderThickness} PX`
                 segments: 20
                 value: Config.borderThickness / 20
-                defaultValue: 0.5
+                defaultValue: 12 / 20
                 onPicked: v => Config.setValue("border", "thickness", Math.max(2, Math.round(v * 20)))
             }
 

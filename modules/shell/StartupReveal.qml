@@ -2,59 +2,62 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import "../../config"
 import "../../services"
 import "../../ui"
 
-// Startup reveal: starts sealed in Tokens.bg, draws the accent seam line
-// from bottom to top, then splits the two solid doors open like Lock.qml.
+// Startup reveal with 6 Swiss/industrial lab animations:
+// doors | curtain | drop | split_v | iris | wipe
 Scope {
     id: root
 
     property bool active: true
     readonly property string startupStyle: Config.appearance.startupStyle || "doors"
     property real doors: 1
-    property real seam: 0
-    property real seamOpacity: 1
     property real ui: 1
 
-    Component.onCompleted: openAnim.restart()
+    function replay(): void {
+        openAnim.stop();
+        doors = 1;
+        ui = 1;
+        active = true;
+        openAnim.restart();
+    }
+
+    Component.onCompleted: replay()
+
+    Connections {
+        target: Requests
+
+        function onPreviewStartup(): void {
+            root.replay();
+        }
+    }
+
+    IpcHandler {
+        target: "startup"
+
+        function preview(): void {
+            root.replay();
+        }
+    }
 
     SequentialAnimation {
         id: openAnim
 
         PauseAnimation {
-            duration: Tokens.ms(150)
+            duration: Tokens.ms(140)
         }
-        // 1. Draw the center seam from bottom to top
         NumberAnimation {
             target: root
-            property: "seam"
-            to: 1
-            duration: Tokens.ms(320)
+            property: "ui"
+            to: 0
+            duration: Tokens.ms(140)
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Tokens.ease
         }
-        PauseAnimation {
-            duration: Tokens.ms(140)
-        }
-        // 2. Fade seam & door labels (just like Lock.qml before doors open)
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "ui"
-                to: 0
-                duration: Tokens.ms(160)
-            }
-            NumberAnimation {
-                target: root
-                property: "seamOpacity"
-                to: 0
-                duration: Tokens.ms(160)
-            }
-        }
-        // 3. Slide the two solid doors apart to reveal the desktop
         NumberAnimation {
             target: root
             property: "doors"
@@ -93,8 +96,7 @@ Scope {
                 right: true
             }
 
-            // --- STYLE 1: SPLIT DOORS ---
-            // Left door (Door A)
+            // --- 1. SPLIT DOORS (center seam already present, doors part horizontally) ---
             Rectangle {
                 visible: root.startupStyle === "doors"
                 x: -width * (1 - root.doors)
@@ -102,23 +104,9 @@ Scope {
                 height: win.height
                 color: Tokens.bg
 
-                // Subtle vertical rule
-                Rectangle {
-                    x: 48
-                    width: 1
-                    height: parent.height
-                    color: Tokens.line
-                }
+                Rectangle { x: 48; width: 1; height: parent.height; color: Tokens.line }
+                Rectangle { anchors.right: parent.right; width: 2; height: parent.height; color: Tokens.accent; opacity: 0.4 + 0.6 * root.ui }
 
-                // Inner seam hairline
-                Rectangle {
-                    anchors.right: parent.right
-                    width: 1
-                    height: parent.height
-                    color: Tokens.line2
-                }
-
-                // Top-left host & compositor badge
                 Column {
                     x: 64
                     y: 52
@@ -138,14 +126,9 @@ Scope {
                         color: Tokens.mute
                         size: 10
                     }
-                    Rectangle {
-                        width: 36
-                        height: 3
-                        color: Tokens.accent
-                    }
+                    Rectangle { width: 36; height: 3; color: Tokens.accent }
                 }
 
-                // Right-aligned door label near center seam
                 Column {
                     anchors.right: parent.right
                     anchors.rightMargin: 28
@@ -169,20 +152,8 @@ Scope {
                         size: 9
                     }
                 }
-
-                // Bottom-left status mark
-                Lbl {
-                    x: 64
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 44
-                    text: "PAPER & INK // SHELL"
-                    color: Tokens.mute
-                    size: 9
-                    opacity: root.ui
-                }
             }
 
-            // Right door (Door B)
             Rectangle {
                 visible: root.startupStyle === "doors"
                 x: win.width / 2 + width * (1 - root.doors)
@@ -190,24 +161,9 @@ Scope {
                 height: win.height
                 color: Tokens.bg
 
-                // Subtle vertical rule
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 48
-                    width: 1
-                    height: parent.height
-                    color: Tokens.line
-                }
+                Rectangle { anchors.right: parent.right; anchors.rightMargin: 48; width: 1; height: parent.height; color: Tokens.line }
+                Rectangle { anchors.left: parent.left; width: 1; height: parent.height; color: Tokens.line2 }
 
-                // Inner seam hairline
-                Rectangle {
-                    anchors.left: parent.left
-                    width: 1
-                    height: parent.height
-                    color: Tokens.line2
-                }
-
-                // Top-right screen & mode badge
                 Column {
                     anchors.right: parent.right
                     anchors.rightMargin: 64
@@ -229,7 +185,6 @@ Scope {
                     }
                 }
 
-                // Left-aligned door label near center seam
                 Column {
                     anchors.left: parent.left
                     anchors.leftMargin: 28
@@ -253,18 +208,7 @@ Scope {
                 }
             }
 
-            // Bottom-up seam line
-            Rectangle {
-                visible: root.startupStyle === "doors"
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                width: 2
-                height: win.height * root.seam
-                opacity: root.seamOpacity
-                color: Tokens.accent
-            }
-
-            // --- STYLE 2: VERTICAL CURTAIN ---
+            // --- 2. CURTAIN UP (pure solid black/bg screen sweeping upward) ---
             Rectangle {
                 visible: root.startupStyle === "curtain"
                 x: 0
@@ -273,70 +217,89 @@ Scope {
                 height: win.height
                 color: Tokens.bg
 
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 12
-                    opacity: root.ui
-
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 10
-
-                        Txt {
-                            text: "I-SHELL"
-                            color: Tokens.fg
-                            font.family: Tokens.display
-                            font.weight: Tokens.heavy
-                            font.pixelSize: 44
-                            font.letterSpacing: 6
-                        }
-                        Txt {
-                            text: "//"
-                            color: Tokens.accent
-                            font.family: Tokens.mono
-                            font.weight: Tokens.bold
-                            font.pixelSize: 40
-                        }
-                        Txt {
-                            text: Sys.host.toUpperCase()
-                            color: Tokens.fg2
-                            font.family: Tokens.display
-                            font.weight: Tokens.thin
-                            font.pixelSize: 44
-                            font.letterSpacing: 4
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 340
-                        height: 2
-                        color: Tokens.line
-
-                        Rectangle {
-                            width: parent.width * root.seam
-                            height: parent.height
-                            color: Tokens.accent
-                        }
-                    }
-
-                    Lbl {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: `${Compositor.compositor.toUpperCase()} · ${win.modelData?.name ?? ""} · ${Config.appearance.mode.toUpperCase()}`
-                        color: Tokens.mute
-                        size: 10
-                    }
-                }
-
                 Rectangle {
                     anchors.bottom: parent.bottom
                     width: parent.width
-                    height: 3
+                    height: 2
                     color: Tokens.accent
                 }
             }
 
-            // --- STYLE 3: APERTURE FADE ---
+            // --- 3. SHUTTER DOWN (solid screen sweeping downward) ---
+            Rectangle {
+                visible: root.startupStyle === "drop"
+                x: 0
+                y: height * (1 - root.doors)
+                width: win.width
+                height: win.height
+                color: Tokens.bg
+
+                Rectangle {
+                    anchors.top: parent.top
+                    width: parent.width
+                    height: 2
+                    color: Tokens.accent
+                }
+            }
+
+            // --- 4. VERTICAL SPLIT (top & bottom shutters parting from center seam) ---
+            Rectangle {
+                visible: root.startupStyle === "split_v"
+                x: 0
+                y: -height * (1 - root.doors)
+                width: win.width
+                height: Math.ceil(win.height / 2) + 1
+                color: Tokens.bg
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 2
+                    color: Tokens.accent
+                    opacity: 0.4 + 0.6 * root.ui
+                }
+
+                Txt {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 20
+                    opacity: root.ui
+                    text: "I-SHELL"
+                    color: Tokens.fg
+                    font.family: Tokens.display
+                    font.weight: Tokens.heavy
+                    font.pixelSize: 28
+                    font.letterSpacing: 6
+                }
+            }
+
+            Rectangle {
+                visible: root.startupStyle === "split_v"
+                x: 0
+                y: win.height / 2 + height * (1 - root.doors)
+                width: win.width
+                height: Math.ceil(win.height / 2) + 1
+                color: Tokens.bg
+
+                Rectangle {
+                    anchors.top: parent.top
+                    width: parent.width
+                    height: 1
+                    color: Tokens.line2
+                }
+
+                Lbl {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: 20
+                    opacity: root.ui
+                    text: `${Sys.host.toUpperCase()} · ${Compositor.compositor.toUpperCase()} · ONLINE`
+                    color: Tokens.mute
+                    size: 10
+                }
+            }
+
+            // --- 5. APERTURE FADE (expanding Corners reticle + scrim fade) ---
             Rectangle {
                 visible: root.startupStyle === "iris"
                 anchors.fill: parent
@@ -345,8 +308,8 @@ Scope {
 
                 Item {
                     anchors.centerIn: parent
-                    width: 420 + (1 - root.doors) * 260
-                    height: 180 + (1 - root.doors) * 140
+                    width: 400 + (1 - root.doors) * 320
+                    height: 170 + (1 - root.doors) * 180
                     opacity: root.ui
 
                     Corners {
@@ -379,6 +342,44 @@ Scope {
                             color: Tokens.mute
                             size: 9
                         }
+                    }
+                }
+            }
+
+            // --- 6. LAB WIPE (horizontal sweep with accent leading edge) ---
+            Rectangle {
+                visible: root.startupStyle === "wipe"
+                x: -width * (1 - root.doors)
+                width: win.width
+                height: win.height
+                color: Tokens.bg
+
+                Rectangle {
+                    anchors.right: parent.right
+                    width: 4
+                    height: parent.height
+                    color: Tokens.accent
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    opacity: root.ui
+
+                    Txt {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Sys.host.toUpperCase()
+                        color: Tokens.fg
+                        font.family: Tokens.display
+                        font.weight: Tokens.heavy
+                        font.pixelSize: 40
+                        font.letterSpacing: 4
+                    }
+                    Lbl {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "I-SHELL // SESSION READY"
+                        color: Tokens.accent
+                        size: 10
                     }
                 }
             }

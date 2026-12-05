@@ -1,15 +1,23 @@
 {
     "animation": {
-        "scale": 0.8
+        "scale": 1
     },
     "appearance": {
-        "accent": "lime",
+        "accent": "magenta",
+        "autoWallpaperAccent": false,
         "clockStyle": "editorial",
+        "glyph": true,
         "mode": "ink",
-        "opacity": 1,
+        "opacity": 0.95,
         "overviewStyle": "rail",
-        "startupStyle": "doors",
+        "startupStyle": "curtain",
         "style": "lab",
+        "syncWmBorders": false,
+        "type": "geometric",
+        "use12Hour": true,
+        "wallpaperDir": "",
+        "wallpaperImage": "",
+        "wallpaperMode": "image",
         "windows": true,
         "zh": false
     },
@@ -29,22 +37,84 @@
         ],
         "pinThreshold": 20,
         "position": "left",
+        "railButtons": [
+            "launch",
+            "deck",
+            "dash",
+            "clip",
+            "shot",
+            "rec"
+        ],
+        "railStatus": [
+            "network",
+            "bluetooth",
+            "audio",
+            "display",
+            "notify",
+            "agenda",
+            "player",
+            "battery"
+        ],
+        "showClock": true,
         "showResources": true,
+        "showTray": true,
+        "showWorkspaces": true,
         "trayCompact": true,
         "width": 44
     },
     "border": {
-        "rounding": 25,
-        "thickness": 10
+        "rounding": 21,
+        "thickness": 12
     },
     "brightness": {
         "external": true,
         "step": 5
     },
     "calendar": {
+        "collections": [],
         "dir": "",
-        "refreshMinutes": 10,
-        "upcomingDays": 7
+        "doneDays": 7,
+        "googleIcsUrl": "",
+        "googleIcsUrls": [],
+        "notifications": true,
+        "passwordCommand": "",
+        "refreshMinutes": 5,
+        "reminderMinutes": 10,
+        "todoList": "",
+        "upcomingDays": 8,
+        "url": "",
+        "username": ""
+    },
+    "desktop": {
+        "audioVisualizer": true,
+        "mediaPlayer": false,
+        "systemStats": false,
+        "weather": false
+    },
+    "edgeRuler": {
+        "binaryClock": true,
+        "enabled": false,
+        "showBattery": true,
+        "showTime": true,
+        "side": "left"
+    },
+    "hairline": {
+        "edge": "top",
+        "enabled": false,
+        "source": "battery"
+    },
+    "hud": {
+        "autoHideSeconds": 0,
+        "enabled": true,
+        "fadeOnHover": true,
+        "hideOnEmptyDesktop": true,
+        "items": [
+            "time",
+            "battery"
+        ],
+        "opacity": 0.65,
+        "position": "bottom-center",
+        "style": "gauge"
     },
     "idle": {
         "inhibitWhenAudio": true,
@@ -56,117 +126,16 @@
     },
     "launcher": {
         "actionPrefix": ">",
-        "actions": [
-            {
-                "command": [
-                    "@mode"
-                ],
-                "description": "Paper or ink",
-                "icon": "contrast",
-                "name": "Mode"
-            },
-            {
-                "command": [
-                    "@accent"
-                ],
-                "description": "Accent colour",
-                "icon": "palette",
-                "name": "Accent"
-            },
-            {
-                "command": [
-                    "@type"
-                ],
-                "description": "Type preset",
-                "icon": "font_download",
-                "name": "Type"
-            },
-            {
-                "command": [
-                    "@hdr"
-                ],
-                "description": "Toggle HDR on a monitor",
-                "icon": "hdr_on",
-                "name": "HDR"
-            },
-            {
-                "command": [
-                    "@settings"
-                ],
-                "description": "Open the settings station",
-                "icon": "settings",
-                "name": "Settings"
-            },
-            {
-                "command": [
-                    "@config"
-                ],
-                "description": "Open config.json",
-                "icon": "data_object",
-                "name": "Config file"
-            },
-            {
-                "command": [
-                    "qs",
-                    "-c",
-                    "i-shell",
-                    "ipc",
-                    "call",
-                    "lock",
-                    "lock"
-                ],
-                "description": "Lock the session",
-                "icon": "lock",
-                "name": "Lock"
-            },
-            {
-                "command": [
-                    "systemctl",
-                    "suspend"
-                ],
-                "description": "Suspend the system",
-                "icon": "bedtime",
-                "name": "Sleep"
-            },
-            {
-                "command": [
-                    "umbriel",
-                    "msg",
-                    "session-quit",
-                    "skip-confirmation"
-                ],
-                "dangerous": true,
-                "description": "End the Umbriel session",
-                "icon": "logout",
-                "name": "Logout"
-            },
-            {
-                "command": [
-                    "systemctl",
-                    "reboot"
-                ],
-                "dangerous": true,
-                "description": "Reboot the system",
-                "icon": "restart_alt",
-                "name": "Reboot"
-            },
-            {
-                "command": [
-                    "systemctl",
-                    "poweroff"
-                ],
-                "dangerous": true,
-                "description": "Shut the system down",
-                "icon": "power_settings_new",
-                "name": "Shutdown"
-            }
-        ],
+        "actions": [],
         "calcPrefix": "=",
         "clipPrefix": ";",
         "emojiFile": "/usr/share/unicode/emoji/emoji-test.txt",
         "emojiPrefix": ":",
         "fuzzy": true,
-        "showDangerous": false
+        "shellPrefix": "$",
+        "showDangerous": true,
+        "webPrefix": "?",
+        "windowPrefix": "@"
     },
     "lock": {
         "autoLock": true,
@@ -176,27 +145,34 @@
         "pam": "login",
         "pamDir": "",
         "showSeconds": true,
-        "style": "lab",
-        "suspendTimeout": 900
+        "style": "center",
+        "suspendTimeout": 2100
     },
     "nightLight": {
-        "auto": false,
-        "autoMode": "sun",
+        "auto": true,
+        "autoMode": "custom",
         "enabled": false,
-        "endTime": "06:30",
+        "endTime": "05:30",
         "gradual": true,
-        "startTime": "20:00",
+        "startTime": "17:30",
         "temp": 4000,
         "transitionMinutes": 30
+    },
+    "notch": {
+        "binaryClock": false,
+        "enabled": false,
+        "showBattery": false,
+        "showTime": false
     },
     "notifications": {
         "allMonitors": false,
         "criticalTimeout": 0,
+        "displayTarget": "active",
         "lowTimeout": 3500,
         "maxHistory": 200,
         "overlayLayer": true,
-        "position": "top-right",
-        "respectExpireTimeout": false,
+        "position": "bottom-right",
+        "respectExpireTimeout": true,
         "rules": [],
         "showProgress": true,
         "timeout": 5000,
@@ -204,13 +180,30 @@
     },
     "osd": {
         "brightness": true,
+        "displayTarget": "active",
         "enabled": true,
-        "hideDelay": 2000,
+        "hideDelay": 2020,
         "lockKeys": true,
         "mic": true,
         "overlayLayer": true,
         "position": "bottom-center",
+        "size": "normal",
         "volume": true
+    },
+    "player": {
+        "lyrics": true,
+        "musicDirs": []
+    },
+    "popouts": {
+        "listHeight": 320,
+        "showOnHover": true,
+        "width": 340
+    },
+    "resources": {
+        "interval": 4500
+    },
+    "screenshot": {
+        "directory": "Pictures/Screenshots"
     },
     "sounds": {
         "actionSound": "complete.oga",
@@ -230,18 +223,10 @@
         "volumeSound": "audio-volume-change.oga",
         "warningSound": "dialog-warning.oga"
     },
-    "player": {
-        "lyrics": true
-    },
-    "popouts": {
-        "listHeight": 320,
-        "showOnHover": true,
-        "width": 340
-    },
-    "resources": {
-        "interval": 2000
-    },
-    "screenshot": {
-        "directory": "Pictures/Screenshots"
+    "transfer": {
+        "deviceName": "",
+        "downloadDir": "~/Downloads",
+        "port": 53317,
+        "provider": "localsend"
     }
 }

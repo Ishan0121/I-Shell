@@ -202,25 +202,25 @@ Singleton {
 
     readonly property var sectionDefaults: ({
         appearance: {
-            style: "lab", opacity: 1, mode: "ink", accent: "lime", type: "geometric",
-            glyph: true, zh: false, use12Hour: false, wallpaperMode: "drawn",
+            style: "lab", opacity: 0.95, mode: "ink", accent: "magenta", type: "geometric",
+            glyph: true, zh: false, use12Hour: true, wallpaperMode: "image",
             wallpaperDir: "", wallpaperImage: "", autoWallpaperAccent: false,
             syncWmBorders: false, windows: true, overviewStyle: "rail",
-            clockStyle: "editorial", startupStyle: "doors"
+            clockStyle: "editorial", startupStyle: "curtain"
         },
-        animation: { scale: 0.8 },
-        border: { thickness: 10, rounding: 25 },
+        animation: { scale: 1 },
+        border: { thickness: 12, rounding: 21 },
         bar: {
             width: 44, pinThreshold: 20, autoHide: true, trayCompact: true,
             showResources: true, showClock: true, showWorkspaces: true, showTray: true,
             railStatus: ["network", "bluetooth", "audio", "display", "notify", "agenda", "player", "battery"],
-            railButtons: ["launch", "deck", "dash", "clip", "shot", "send"],
+            railButtons: ["launch", "deck", "dash", "clip", "shot", "rec"],
             position: "left",
             entries: ["kgrid", "spacer", "tray", "status", "clock", "power"]
         },
         popouts: { showOnHover: true, width: 340, listHeight: 320 },
         osd: {
-            enabled: true, size: "normal", displayTarget: "active", hideDelay: 2000,
+            enabled: true, size: "normal", displayTarget: "active", hideDelay: 2020,
             position: "bottom-center", overlayLayer: true, volume: true,
             brightness: true, mic: true, lockKeys: true
         },
@@ -232,39 +232,39 @@ Singleton {
         kgrid: { osd: true, hideDelay: 250 },
         notifications: {
             lowTimeout: 3500, timeout: 5000, criticalTimeout: 0,
-            respectExpireTimeout: false, overlayLayer: true, allMonitors: false,
+            respectExpireTimeout: true, overlayLayer: true, allMonitors: false,
             displayTarget: "active", showProgress: true, maxHistory: 200,
-            width: 380, position: "top-right"
+            width: 380, position: "bottom-right"
         },
         audio: { volumeOverdrive: false, step: 5 },
         nightLight: {
-            enabled: false, temp: 4000, auto: false, autoMode: "sun",
-            startTime: "20:00", endTime: "06:30", gradual: true, transitionMinutes: 30
+            enabled: false, temp: 4000, auto: true, autoMode: "custom",
+            startTime: "17:30", endTime: "05:30", gradual: true, transitionMinutes: 30
         },
         idle: { inhibitWhenAudio: true, joystickHold: 60 },
         launcher: {
             actionPrefix: ">", calcPrefix: "=", clipPrefix: ";", emojiPrefix: ":",
             windowPrefix: "@", webPrefix: "?", shellPrefix: "$",
-            fuzzy: true, showDangerous: false
+            fuzzy: true, showDangerous: true
         },
         screenshot: { directory: "Pictures/Screenshots" },
-        resources: { interval: 2000 },
+        resources: { interval: 4500 },
         player: { lyrics: true },
         lock: {
             pam: "login", pamDir: "", autoLock: true, dpmsTimeout: 180,
-            lockTimeout: 300, suspendTimeout: 900, lockBeforeSuspend: true,
-            showSeconds: true, style: "lab"
+            lockTimeout: 300, suspendTimeout: 2100, lockBeforeSuspend: true,
+            showSeconds: true, style: "center"
         },
         brightness: { external: true, step: 5 },
-        desktop: { weather: true, mediaPlayer: true, systemStats: true, audioVisualizer: true },
+        desktop: { weather: false, mediaPlayer: false, systemStats: false, audioVisualizer: true },
         transfer: { provider: "localsend", deviceName: "", downloadDir: "~/Downloads", port: 53317 },
         hud: {
-            enabled: true, style: "minimal", hideOnEmptyDesktop: true, fadeOnHover: true,
-            autoHideSeconds: 0, position: "top-right", opacity: 0.72,
-            items: ["time", "battery", "cpu", "temp", "mem", "net", "vol", "ws"]
+            enabled: true, style: "gauge", hideOnEmptyDesktop: true, fadeOnHover: true,
+            autoHideSeconds: 0, position: "bottom-center", opacity: 0.65,
+            items: ["time", "battery"]
         },
-        edgeRuler: { enabled: false, side: "right", showBattery: true, showTime: true, binaryClock: false },
-        notch: { enabled: false, showTime: true, showBattery: true, binaryClock: false },
+        edgeRuler: { enabled: false, side: "left", showBattery: true, showTime: true, binaryClock: true },
+        notch: { enabled: false, showTime: false, showBattery: false, binaryClock: false },
         hairline: { enabled: false, edge: "top", source: "battery" }
     })
 
@@ -337,14 +337,14 @@ Singleton {
 
             property JsonObject appearance: JsonObject {
                 property string style: "lab"   // lab | rim | ledger | capsule | signal | poster | frame | classic
-                property real opacity: 1       // panel alpha multiplier; below 1 the compositor blur shows through
+                property real opacity: 0.95    // panel alpha multiplier; below 1 the compositor blur shows through
                 property string mode: "ink"     // paper | ink
-                property string accent: "lime"  // lime | cyan | magenta | amber | violet
+                property string accent: "magenta"  // lime | cyan | magenta | amber | violet
                 property string type: "geometric"   // geometric | industrial | technical
                 property bool glyph: true       // the background letter drawn on the wallpaper
                 property bool zh: false         // the Traditional Chinese annotations next to the labels
-                property bool use12Hour: false  // 12-hour vs 24-hour clock format
-                property string wallpaperMode: "drawn" // drawn | image
+                property bool use12Hour: true   // 12-hour vs 24-hour clock format
+                property string wallpaperMode: "image" // drawn | image
                 property string wallpaperDir: ""       // custom folder, empty = ~/Pictures/...
                 property string wallpaperImage: ""
                 property bool autoWallpaperAccent: false
@@ -352,14 +352,14 @@ Singleton {
                 property bool windows: true
                 property string overviewStyle: "rail" // rail | carousel | grid | deck | dossier
                 property string clockStyle: "editorial" // editorial | stacked | chrono | minimal
-                property string startupStyle: "doors" // doors | curtain | iris
+                property string startupStyle: "curtain" // doors | curtain | drop | split_v | iris | wipe
             }
             property JsonObject animation: JsonObject {
-                property real scale: 0.8
+                property real scale: 1
             }
             property JsonObject border: JsonObject {
-                property int thickness: 10
-                property int rounding: 25
+                property int thickness: 12
+                property int rounding: 21
             }
             property JsonObject bar: JsonObject {
                 property int width: 44
@@ -371,7 +371,7 @@ Singleton {
                 property bool showWorkspaces: true
                 property bool showTray: true
                 property list<string> railStatus: ["network", "bluetooth", "audio", "display", "notify", "agenda", "player", "battery"]
-                property list<string> railButtons: ["launch", "deck", "dash", "clip", "shot", "send"]
+                property list<string> railButtons: ["launch", "deck", "dash", "clip", "shot", "rec"]
                 property string position: "left"   // left | right | top
                 // order of bar entries; unknown ids are skipped
                 property list<string> entries: ["kgrid", "spacer", "tray", "status", "clock", "power"]
@@ -385,7 +385,7 @@ Singleton {
                 property bool enabled: true
                 property string size: "normal"              // minimal | normal | large
                 property string displayTarget: "active"     // active | all | <screenName>
-                property int hideDelay: 2000
+                property int hideDelay: 2020
                 property string position: "bottom-center"   // bottom-center | top-right | top-center | top-left | bottom-right | bottom-left
                 property bool overlayLayer: true
                 property bool volume: true
@@ -424,8 +424,8 @@ Singleton {
                 property string todoList: ""   // calendar that takes new tasks; empty = the first one accepting tasks
                 property string googleIcsUrl: ""   // legacy single Google Calendar iCal URL
                 property list<string> googleIcsUrls: []   // Google Calendar secret/public iCal (.ics) URLs
-                property int refreshMinutes: 10
-                property int upcomingDays: 7
+                property int refreshMinutes: 5
+                property int upcomingDays: 8
                 property int doneDays: 7   // completed tasks stay listed this long
                 property bool notifications: true
                 property int reminderMinutes: 10
@@ -434,14 +434,14 @@ Singleton {
                 property int lowTimeout: 3500
                 property int timeout: 5000
                 property int criticalTimeout: 0
-                property bool respectExpireTimeout: false
+                property bool respectExpireTimeout: true
                 property bool overlayLayer: true
                 property bool allMonitors: false
                 property string displayTarget: "active"     // active | all | <screenName>
                 property bool showProgress: true
                 property int maxHistory: 200
                 property int width: 380
-                property string position: "top-right"   // top-right | bottom-right | top-left | bottom-left | top-center | bottom-center
+                property string position: "bottom-right"   // top-right | bottom-right | top-left | bottom-left | top-center | bottom-center
                 property var rules: []                  // [{ pattern, action: "mute"|"hide"|"block" }]
             }
             property JsonObject audio: JsonObject {
@@ -451,10 +451,10 @@ Singleton {
             property JsonObject nightLight: JsonObject {
                 property bool enabled: false
                 property int temp: 4000
-                property bool auto: false
-                property string autoMode: "sun"       // "sun" | "custom"
-                property string startTime: "20:00"    // HH:mm
-                property string endTime: "06:30"      // HH:mm
+                property bool auto: true
+                property string autoMode: "custom"       // "sun" | "custom"
+                property string startTime: "17:30"    // HH:mm
+                property string endTime: "05:30"      // HH:mm
                 property bool gradual: true
                 property int transitionMinutes: 30
             }
@@ -472,14 +472,14 @@ Singleton {
                 property string shellPrefix: "$"
                 property string emojiFile: "/usr/share/unicode/emoji/emoji-test.txt"
                 property bool fuzzy: true
-                property bool showDangerous: false
+                property bool showDangerous: true
                 property var actions: []
             }
             property JsonObject screenshot: JsonObject {
                 property string directory: "Pictures/Screenshots"
             }
             property JsonObject resources: JsonObject {
-                property int interval: 2000
+                property int interval: 4500
             }
             property JsonObject player: JsonObject {
                 property bool lyrics: true   // synced lyrics from lrclib.net (sends title / artist / album / length)
@@ -491,19 +491,19 @@ Singleton {
                 property bool autoLock: true     // auto-lock screen when idle
                 property int dpmsTimeout: 180    // seconds until display power-off (0 = disabled)
                 property int lockTimeout: 300    // seconds until auto-lock (default 5 min)
-                property int suspendTimeout: 900 // seconds until auto-suspend (0 = disabled)
+                property int suspendTimeout: 2100 // seconds until auto-suspend (0 = disabled)
                 property bool lockBeforeSuspend: true
                 property bool showSeconds: true
-                property string style: "lab"     // lab | center | minimal
+                property string style: "center"     // lab | center | minimal
             }
             property JsonObject brightness: JsonObject {
                 property bool external: true
                 property int step: 5
             }
             property JsonObject desktop: JsonObject {
-                property bool weather: true
-                property bool mediaPlayer: true
-                property bool systemStats: true
+                property bool weather: false
+                property bool mediaPlayer: false
+                property bool systemStats: false
                 property bool audioVisualizer: true
             }
             property JsonObject transfer: JsonObject {
@@ -514,25 +514,25 @@ Singleton {
             }
             property JsonObject hud: JsonObject {
                 property bool enabled: true
-                property string style: "minimal"   // minimal | gauge
+                property string style: "gauge"   // minimal | gauge
                 property bool hideOnEmptyDesktop: true
                 property bool fadeOnHover: true
                 property int autoHideSeconds: 0    // 0 = always stay, >0 = peek for N seconds on workspace switch
-                property string position: "top-right"   // top-right | top-center | top-left | bottom-right | bottom-center | bottom-left
-                property real opacity: 0.72
-                property list<string> items: ["time", "battery", "cpu", "temp", "mem", "net", "vol", "ws"]
+                property string position: "bottom-center"   // top-right | top-center | top-left | bottom-right | bottom-center | bottom-left
+                property real opacity: 0.65
+                property list<string> items: ["time", "battery"]
             }
             property JsonObject edgeRuler: JsonObject {
                 property bool enabled: false
-                property string side: "right"      // left | right
+                property string side: "left"       // left | right
                 property bool showBattery: true
                 property bool showTime: true
-                property bool binaryClock: false
+                property bool binaryClock: true
             }
             property JsonObject notch: JsonObject {
                 property bool enabled: false
-                property bool showTime: true
-                property bool showBattery: true
+                property bool showTime: false
+                property bool showBattery: false
                 property bool binaryClock: false
             }
             property JsonObject hairline: JsonObject {

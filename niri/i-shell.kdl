@@ -22,6 +22,7 @@ binds {
     Mod+Shift+S { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "screenshot" "region"; }
     Mod+Ctrl+Shift+S { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "screenshot" "regionCopy"; }
     Mod+X { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "popout" "session"; }
+    Mod+Escape { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "sessionMenu" "toggle"; }
 
     // Media, Volume & Brightness
     XF86AudioRaiseVolume allow-when-locked=true { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "audio" "increment"; }

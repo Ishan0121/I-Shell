@@ -653,9 +653,21 @@ Item {
 
                     Item { width: 1; height: 6 }
 
-                    Lbl {
-                        text: Tokens.bi("STARTUP SCREEN", "啟動畫面樣式")
-                        color: Tokens.fg
+                    Row {
+                        width: parent.width
+                        spacing: 12
+
+                        Lbl {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Tokens.bi("STARTUP SCREEN", "啟動畫面樣式")
+                            color: Tokens.fg
+                        }
+                        Btn {
+                            text: "PREVIEW"
+                            icon: "play_arrow"
+                            primary: true
+                            onClicked: Requests.previewStartup()
+                        }
                     }
                     Flow {
                         width: parent.width
@@ -664,8 +676,11 @@ Item {
                         Repeater {
                             model: [
                                 ["doors", "SPLIT DOORS"],
-                                ["curtain", "VERTICAL CURTAIN"],
-                                ["iris", "APERTURE FADE"]
+                                ["curtain", "CURTAIN UP"],
+                                ["drop", "SHUTTER DOWN"],
+                                ["split_v", "VERTICAL SPLIT"],
+                                ["iris", "APERTURE FADE"],
+                                ["wipe", "LAB WIPE"]
                             ]
 
                             Btn {
@@ -715,7 +730,7 @@ Item {
                     readout: Config.animSpeed.toFixed(1)
                     segments: 20
                     value: Config.animSpeed / 2
-                    defaultValue: 0.4
+                    defaultValue: 0.5
                     onPicked: v => Config.setValue("animation", "scale", Math.round(v * 20) / 10)
                 }
 

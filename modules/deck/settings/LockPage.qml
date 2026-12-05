@@ -65,7 +65,7 @@ Item {
                 readout: Config.lock.suspendTimeout > 0 ? `${Math.round(Config.lock.suspendTimeout / 60)} MIN` : "OFF"
                 segments: 12
                 value: Math.max(0, Math.min(1, Config.lock.suspendTimeout / 3600))
-                defaultValue: 900 / 3600
+                defaultValue: 2100 / 3600
                 onPicked: v => Config.setValue("lock", "suspendTimeout", Math.round((v * 3600) / 300) * 300)
             }
 

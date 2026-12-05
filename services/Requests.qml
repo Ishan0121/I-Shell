@@ -20,6 +20,7 @@ Singleton {
     signal closePopouts()
     signal session()
     signal osd(string label, string icon, real value)
+    signal previewStartup()
 
     function _resolveScreen(screenName = ""): string {
         return screenName || (Compositor.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? "");

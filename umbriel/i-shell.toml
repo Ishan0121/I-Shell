@@ -43,7 +43,7 @@ blur_optimized = false
 "Mod+Alt+P"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call session shutdown", repeat = false }
 "Mod+Alt+Q"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call session logout", repeat = false }
 "Mod+X"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call popout session", repeat = false }
-"Mod+Escape"       = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call popout session", repeat = false }
+"Mod+Escape"       = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call sessionMenu toggle", repeat = false }
 
 # ── Quick Toggles ─────────────────────────────────────────────────────────────
 "Mod+Alt+W"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call net toggleWifi", repeat = false }
