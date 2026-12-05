@@ -18,6 +18,7 @@ blur_optimized = false
 "Mod+Space"        = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call launcher toggle", repeat = false }
 "Mod+V"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call clipboard toggle", repeat = false }
 "Alt+Tab"          = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call launcher cycleWindows", repeat = false }
+"Mod+Tab"          = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call overview cycle", repeat = false }
 "Mod+S"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call popout open power", repeat = false }
 "Mod+Shift+S"      = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call settings toggle", repeat = false }
 "Mod+D"            = { action = "spawn /mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell ipc call dashboard toggle", repeat = false }

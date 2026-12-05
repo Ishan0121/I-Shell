@@ -20,6 +20,9 @@ Item {
     readonly property int screenNo: Quickshell.screens.indexOf(root.screen) + 1
     readonly property real railX: 400
     readonly property real ruleY: height - 240
+    property bool lyrics: true
+    readonly property real bandEnd: deskClock.visible ? deskClock.x - 96 : width - 64
+    readonly property bool bare: !Compositor.workspaceHasWindows(monitor, monitor?.activeWorkspace)
     readonly property string activePath: Wallpaper.pathFor(root.screen?.name ?? "")
     readonly property bool useImage: Config.appearance.wallpaperMode === "image" && activePath !== ""
 
@@ -240,64 +243,279 @@ Item {
         }
     }
 
-    // Desktop clock
-    Column {
+    // Desktop clock (editorial | stacked | chrono | minimal)
+    Item {
+        id: deskClock
+
+        readonly property string clockStyle: Config.appearance.clockStyle || "editorial"
+
         visible: ShellState.desktopClock
         anchors.right: parent.right
         anchors.rightMargin: 64
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 56
-        spacing: 14
+        width: clockStyle === "editorial" ? editorialCol.implicitWidth
+             : clockStyle === "stacked" ? stackedRow.implicitWidth
+             : clockStyle === "chrono" ? chronoBox.implicitWidth
+             : minimalCol.implicitWidth
+        height: clockStyle === "editorial" ? editorialCol.implicitHeight
+              : clockStyle === "stacked" ? stackedRow.implicitHeight
+              : clockStyle === "chrono" ? chronoBox.implicitHeight
+              : minimalCol.implicitHeight
 
         SystemClock {
             id: clock
 
-            precision: SystemClock.Minutes
+            precision: deskClock.clockStyle === "chrono" ? SystemClock.Seconds : SystemClock.Minutes
         }
 
-        Row {
-            anchors.right: parent.right
+        // 1. Editorial (default)
+        Column {
+            id: editorialCol
 
-            Roll {
-                value: root.p2(Config.formatHour(clock.hours))
-                family: Tokens.display
-                weight: Tokens.thin
-                pixelSize: 190
-            }
-            Txt {
-                text: ":"
-                color: Tokens.mute
-                font.family: Tokens.display
-                font.weight: Tokens.thin
-                font.pixelSize: 190
-            }
-            Roll {
-                value: root.p2(clock.minutes)
-                family: Tokens.display
-                weight: Tokens.thin
-                pixelSize: 190
-            }
-        }
-        Row {
+            visible: deskClock.clockStyle === "editorial"
             anchors.right: parent.right
-            spacing: 12
+            anchors.bottom: parent.bottom
+            spacing: 14
 
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 6
-                height: 6
-                color: Tokens.accent
+            Row {
+                anchors.right: parent.right
+
+                Roll {
+                    value: root.p2(Config.formatHour(clock.hours))
+                    family: Tokens.display
+                    weight: Tokens.thin
+                    pixelSize: 190
+                }
+                Txt {
+                    text: ":"
+                    color: Tokens.mute
+                    font.family: Tokens.display
+                    font.weight: Tokens.thin
+                    font.pixelSize: 190
+                }
+                Roll {
+                    value: root.p2(clock.minutes)
+                    family: Tokens.display
+                    weight: Tokens.thin
+                    pixelSize: 190
+                }
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 12
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 6
+                    height: 6
+                    color: Tokens.accent
+                }
+                Lbl {
+                    strong: true
+                    size: 14
+                    text: root.dateLine(clock.date)
+                }
             }
             Lbl {
-                strong: true
-                size: 14
-                text: root.dateLine(clock.date)
+                anchors.right: parent.right
+                text: `UPTIME ${Sys.uptime} · ${Sys.kernel}`
             }
         }
-        Lbl {
+
+        // 2. Stacked Slab (vertical HH / MM + accent divider)
+        Row {
+            id: stackedRow
+
+            visible: deskClock.clockStyle === "stacked"
             anchors.right: parent.right
-            text: `UPTIME ${Sys.uptime} · ${Sys.kernel}`
+            anchors.bottom: parent.bottom
+            spacing: 22
+
+            Column {
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 12
+                spacing: 10
+
+                Tag {
+                    anchors.right: parent.right
+                    text: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][clock.date.getDay()]
+                    accent: true
+                }
+                Lbl {
+                    anchors.right: parent.right
+                    strong: true
+                    size: 13
+                    text: `${clock.date.getFullYear()}.${root.p2(clock.date.getMonth() + 1)}.${root.p2(clock.date.getDate())}`
+                }
+                Lbl {
+                    anchors.right: parent.right
+                    text: `UP ${Sys.uptime}`
+                    color: Tokens.mute
+                }
+                Rectangle {
+                    anchors.right: parent.right
+                    width: 36
+                    height: 3
+                    color: Tokens.accent
+                }
+            }
+
+            Column {
+                spacing: -14
+
+                Roll {
+                    value: root.p2(Config.formatHour(clock.hours))
+                    family: Tokens.display
+                    weight: Tokens.heavy
+                    pixelSize: 136
+                    color: Tokens.fg
+                }
+                Roll {
+                    value: root.p2(clock.minutes)
+                    family: Tokens.display
+                    weight: Tokens.thin
+                    pixelSize: 136
+                    color: Tokens.fg2
+                }
+            }
         }
+
+        // 3. Chrono Panel (framed lab instrument with seconds)
+        Rectangle {
+            id: chronoBox
+
+            visible: deskClock.clockStyle === "chrono"
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            implicitWidth: chronoCol.implicitWidth + 36
+            implicitHeight: chronoCol.implicitHeight + 28
+            color: Tokens.alpha(Tokens.surface, 0.84)
+            border.width: 1
+            border.color: Tokens.line3
+
+            Corners {
+                inset: -6
+                len: 12
+            }
+
+            Column {
+                id: chronoCol
+
+                anchors.centerIn: parent
+                spacing: 10
+
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+
+                    Lbl {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.dateLine(clock.date)
+                        color: Tokens.fg2
+                        size: 10
+                    }
+                    Tag {
+                        text: Sys.host.toUpperCase()
+                        outline: true
+                    }
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    spacing: 4
+
+                    Txt {
+                        text: `${root.p2(Config.formatHour(clock.hours))}:${root.p2(clock.minutes)}`
+                        color: Tokens.fg
+                        font.family: Tokens.mono
+                        font.weight: Tokens.bold
+                        font.pixelSize: 78
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: secLbl.implicitWidth + 14
+                        height: 36
+                        color: Tokens.inv
+
+                        Txt {
+                            id: secLbl
+
+                            anchors.centerIn: parent
+                            text: root.p2(clock.seconds)
+                            color: Tokens.accent
+                            font.family: Tokens.mono
+                            font.weight: Tokens.bold
+                            font.pixelSize: 22
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    color: Tokens.line
+                }
+
+                Lbl {
+                    anchors.right: parent.right
+                    text: `UPTIME ${Sys.uptime} · ${Compositor.compositor.toUpperCase()}`
+                    color: Tokens.mute
+                    size: 9
+                }
+            }
+        }
+
+        // 4. Minimal Rule (compact 96px + single hairline rule)
+        Column {
+            id: minimalCol
+
+            visible: deskClock.clockStyle === "minimal"
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            spacing: 10
+
+            Txt {
+                anchors.right: parent.right
+                text: `${root.p2(Config.formatHour(clock.hours))}:${root.p2(clock.minutes)}`
+                color: Tokens.fg
+                font.family: Tokens.display
+                font.weight: Tokens.thin
+                font.pixelSize: 96
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 0
+
+                Rectangle {
+                    width: 18
+                    height: 2
+                    color: Tokens.accent
+                }
+                Rectangle {
+                    width: Math.max(180, minimalMeta.implicitWidth + 16)
+                    height: 2
+                    color: Tokens.line2
+                }
+            }
+            Lbl {
+                id: minimalMeta
+
+                anchors.right: parent.right
+                text: `${root.dateLine(clock.date)} · ${Sys.host.toUpperCase()}`
+                color: Tokens.fg2
+                size: 10
+            }
+        }
+    }
+
+    // the synced line, in the band under the rule from the rail to the clock
+    DeskLyrics {
+        on: root.lyrics
+        railX: root.railX
+        ruleY: root.ruleY
+        end: root.bandEnd
+        bare: root.bare
     }
 
     // Desktop widgets (bottom-left, stacked above statusStrip): Media Player + Audio Visualizer, Weather, System Stats

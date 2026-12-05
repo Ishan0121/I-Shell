@@ -24,6 +24,7 @@ import "modules/clip"
 import "modules/cheatsheet"
 import "modules/localsend"
 import "modules/hud"
+import "modules/overview"
 
 ShellRoot {
     StartupReveal {}
@@ -37,6 +38,7 @@ ShellRoot {
     SummonWindow {}
     CheatsheetWindow {}
     LocalSendWindow {}
+    OverviewWindow {}
 
     // Singletons with side effects (IPC handlers, shortcuts, inhibitor
     // surface, notification daemon, pollers) must be touched once to instantiate.

@@ -10,6 +10,7 @@ layer-rule {
 binds {
     Mod+Space { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "launcher" "toggle"; }
     Alt+Tab { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "launcher" "cycleWindows"; }
+    Mod+Tab { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "overview" "cycle"; }
     Mod+V { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "clipboard" "toggle"; }
     Mod+D { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "dashboard" "toggle"; }
     Mod+A { spawn "/mnt/nexus/Documents/Codes/Aetheris/QuickShell-git/I-Shell/bin/i-shell" "ipc" "call" "summon" "toggle"; }

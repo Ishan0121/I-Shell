@@ -218,7 +218,7 @@ Singleton {
             property JsonObject appearance: JsonObject {
                 property string style: "lab"   // lab | rim | ledger | capsule | signal | poster | frame | classic
                 property real opacity: 1       // panel alpha multiplier; below 1 the compositor blur shows through
-                property string mode: "paper"   // paper | ink
+                property string mode: "ink"     // paper | ink
                 property string accent: "lime"  // lime | cyan | magenta | amber | violet
                 property string type: "geometric"   // geometric | industrial | technical
                 property bool glyph: true       // the background letter drawn on the wallpaper
@@ -229,6 +229,10 @@ Singleton {
                 property string wallpaperImage: ""
                 property bool autoWallpaperAccent: false
                 property bool syncWmBorders: false
+                property bool windows: true
+                property string overviewStyle: "rail" // rail | carousel | grid | deck | dossier
+                property string clockStyle: "editorial" // editorial | stacked | chrono | minimal
+                property string startupStyle: "doors" // doors | curtain | iris
             }
             property JsonObject animation: JsonObject {
                 property real scale: 0.8
@@ -271,7 +275,7 @@ Singleton {
             }
             property JsonObject sounds: JsonObject {
                 property bool enabled: true
-                property real volume: 0.65
+                property real volume: 0.50
                 property bool muteInDnd: true
                 property bool notifications: true
                 property real notificationVolume: 0.7
@@ -326,7 +330,7 @@ Singleton {
             }
             property JsonObject nightLight: JsonObject {
                 property bool enabled: false
-                property int temp: 4500
+                property int temp: 4000
                 property bool auto: false
                 property string autoMode: "sun"       // "sun" | "custom"
                 property string startTime: "20:00"    // HH:mm
@@ -370,6 +374,7 @@ Singleton {
                 property int suspendTimeout: 900 // seconds until auto-suspend (0 = disabled)
                 property bool lockBeforeSuspend: true
                 property bool showSeconds: true
+                property string style: "lab"     // lab | center | minimal
             }
             property JsonObject brightness: JsonObject {
                 property bool external: true

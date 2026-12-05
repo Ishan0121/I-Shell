@@ -186,15 +186,16 @@ Singleton {
 
         const cats = `${catGeneral ? 1 : 0}${catAnime ? 1 : 0}${catPeople ? 1 : 0}`;
         const pur = `${purSfw ? 1 : 0}${purSketchy ? 1 : 0}${purNsfw ? 1 : 0}`;
+        const apiSorting = (sorting === "toplist" && topRange === "all") ? "favorites" : sorting;
         const params = [
             `q=${encodeURIComponent(query)}`,
             `categories=${cats}`,
             `purity=${pur}`,
-            `sorting=${sorting}`,
+            `sorting=${apiSorting}`,
             `order=${order}`,
             `page=${page}`
         ];
-        if (sorting === "toplist")
+        if (sorting === "toplist" && topRange !== "all")
             params.push(`topRange=${topRange}`);
         if (sorting === "random" && seed !== "" && page > 1)
             params.push(`seed=${encodeURIComponent(seed)}`);

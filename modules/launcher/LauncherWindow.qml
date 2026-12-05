@@ -331,6 +331,12 @@ Variants {
                     height: 54
                     color: sel ? Tokens.inv : rowHov.hovered ? Tokens.surface2 : "transparent"
 
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Tokens.ms(90)
+                        }
+                    }
+
                     Rectangle {
                         visible: row.sel
                         width: 4

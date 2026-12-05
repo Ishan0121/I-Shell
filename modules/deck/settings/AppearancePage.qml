@@ -577,6 +577,132 @@ Item {
                     on: ShellState.desktopClock
                     onToggled: ShellState.toggle("desktopClock")
                 }
+                Check {
+                    width: parent.width
+                    title: "DESK LYRICS"
+                    zh: "桌面歌詞"
+                    note: "THE SYNCED LINE ON THE WALLPAPER WHEN PLAYING"
+                    on: ShellState.deskLyrics
+                    onToggled: ShellState.toggle("deskLyrics")
+                }
+                Check {
+                    width: parent.width
+                    title: "LIVE WINDOW PREVIEWS"
+                    zh: "即時視窗預覽"
+                    note: "CAPTURE LIVE WINDOW CONTENT IN OVERVIEW"
+                    on: Config.appearance.windows
+                    onToggled: Config.setValue("appearance", "windows", !Config.appearance.windows)
+                }
+                Column {
+                    width: parent.width
+                    topPadding: 10
+                    spacing: 8
+
+                    Lbl {
+                        text: Tokens.bi("OVERVIEW LAYOUT", "視窗總覽樣式")
+                        color: Tokens.fg
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: 8
+
+                        Repeater {
+                            model: [
+                                ["rail", "ARCHITECTURAL RAIL"],
+                                ["carousel", "COVERFLOW CAROUSEL"],
+                                ["grid", "CONTACT GRID"],
+                                ["deck", "INDEXED LEDGER"],
+                                ["dossier", "STEPPED DOSSIER"]
+                            ]
+
+                            Btn {
+                                required property var modelData
+                                text: modelData[1]
+                                picked: (Config.appearance.overviewStyle || "rail") === modelData[0]
+                                onClicked: Config.setValue("appearance", "overviewStyle", modelData[0])
+                            }
+                        }
+                    }
+
+                    Item { width: 1; height: 6 }
+
+                    Lbl {
+                        text: Tokens.bi("DESKTOP CLOCK", "桌面時鐘樣式")
+                        color: Tokens.fg
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: 8
+
+                        Repeater {
+                            model: [
+                                ["editorial", "EDITORIAL"],
+                                ["stacked", "STACKED SLAB"],
+                                ["chrono", "CHRONO PANEL"],
+                                ["minimal", "MINIMAL RULE"]
+                            ]
+
+                            Btn {
+                                required property var modelData
+                                text: modelData[1]
+                                picked: (Config.appearance.clockStyle || "editorial") === modelData[0]
+                                onClicked: Config.setValue("appearance", "clockStyle", modelData[0])
+                            }
+                        }
+                    }
+
+                    Item { width: 1; height: 6 }
+
+                    Lbl {
+                        text: Tokens.bi("STARTUP SCREEN", "啟動畫面樣式")
+                        color: Tokens.fg
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: 8
+
+                        Repeater {
+                            model: [
+                                ["doors", "SPLIT DOORS"],
+                                ["curtain", "VERTICAL CURTAIN"],
+                                ["iris", "APERTURE FADE"]
+                            ]
+
+                            Btn {
+                                required property var modelData
+                                text: modelData[1]
+                                picked: (Config.appearance.startupStyle || "doors") === modelData[0]
+                                onClicked: Config.setValue("appearance", "startupStyle", modelData[0])
+                            }
+                        }
+                    }
+
+                    Item { width: 1; height: 6 }
+
+                    Lbl {
+                        text: Tokens.bi("LOCK SCREEN", "鎖定畫面樣式")
+                        color: Tokens.fg
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: 8
+
+                        Repeater {
+                            model: [
+                                ["lab", "SPLIT LAB"],
+                                ["center", "CENTERED MONOLITH"],
+                                ["minimal", "MINIMAL CONSOLE"]
+                            ]
+
+                            Btn {
+                                required property var modelData
+                                text: modelData[1]
+                                picked: (Config.lock.style || "lab") === modelData[0]
+                                onClicked: Config.setValue("lock", "style", modelData[0])
+                            }
+                        }
+                    }
+                }
             }
             Level {
                 width: (parent.width - 48) / 2

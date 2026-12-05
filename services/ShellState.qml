@@ -15,6 +15,7 @@ Singleton {
     readonly property bool dnd: adapter.dnd ?? false
     readonly property bool keepAwake: adapter.keepAwake ?? false
     readonly property bool desktopClock: adapter.desktopClock ?? true
+    readonly property bool deskLyrics: adapter.deskLyrics ?? false
     property bool ready: false
     property var queued: ({})
     property Item activeEntry: null   // bar entry that last opened a popout (not persisted)
@@ -70,6 +71,7 @@ Singleton {
             property bool dnd: false
             property bool keepAwake: false
             property bool desktopClock: true
+            property bool deskLyrics: false
         }
     }
 
@@ -126,6 +128,26 @@ Singleton {
 
         function isEnabled(): bool {
             return adapter.desktopClock;
+        }
+    }
+
+    IpcHandler {
+        target: "deskLyrics"
+
+        function toggle(): void {
+            root.toggle("deskLyrics");
+        }
+
+        function enable(): void {
+            root.set("deskLyrics", true);
+        }
+
+        function disable(): void {
+            root.set("deskLyrics", false);
+        }
+
+        function isEnabled(): bool {
+            return adapter.deskLyrics;
         }
     }
 }

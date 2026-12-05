@@ -9,9 +9,10 @@ Rectangle {
 
     readonly property MprisPlayer player: Players.active
     property real progress: 0
+    property bool compact: false
 
-    width: 640
-    height: 120
+    width: compact ? 420 : 640
+    height: compact ? 84 : 120
     color: Tokens.surface
     border.width: 1
     border.color: Tokens.line2
@@ -28,8 +29,8 @@ Rectangle {
     Rectangle {
         id: art
 
-        width: 120
-        height: 120
+        width: root.compact ? 84 : 120
+        height: root.compact ? 84 : 120
         color: Tokens.inv
 
         Image {
@@ -52,10 +53,11 @@ Rectangle {
         }
         Txt {
             width: parent.width
+            elide: Text.ElideRight
             text: root.player?.trackTitle ?? ""
             font.family: Tokens.display
             font.weight: Tokens.bold
-            font.pixelSize: 22
+            font.pixelSize: root.compact ? 16 : 22
         }
         Lbl {
             width: parent.width

@@ -21,6 +21,22 @@ Singleton {
     property string state: "idle"   // idle | loading | synced | plain | none | off
     property list<var> lines: []    // [{ t: seconds, text }]
     property string plain: ""
+    property string loaded: ""
+
+    readonly property bool playing: player?.isPlaying ?? false
+    readonly property bool deskWanted: ShellState.deskLyrics && state === "synced" && loaded === key && lines.length > 0
+    readonly property bool desk: deskWanted && (playing || grace.running)
+    property real pos: 0
+    readonly property int line: indexAt(pos)
+    readonly property real fill: {
+        const t = lines[line]?.t ?? 0;
+        const end = lines[line + 1]?.t ?? (player?.length ?? t);
+        return Math.max(0, Math.min(1, (pos - t) / Math.max(1, (end - t) * 0.86)));
+    }
+
+    function poll(): void {
+        pos = player?.position ?? 0;
+    }
 
     function cleanMeta(s: string): string {
         return String(s ?? "")
@@ -43,6 +59,7 @@ Singleton {
     }
 
     function apply(entry): void {
+        loaded = key;
         lines = entry.lines;
         plain = entry.plain;
         state = entry.lines.length ? "synced" : entry.plain ? "plain" : "none";
@@ -220,6 +237,29 @@ Singleton {
     }
 
     onKeyChanged: debounce.restart()
+    onPlayingChanged: playing ? grace.stop() : grace.restart()
+
+    Timer {
+        interval: 33
+        running: root.deskWanted && root.playing
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.poll()
+    }
+
+    Connections {
+        target: root.player
+
+        function onPostTrackChanged(): void {
+            root.pos = 0;
+        }
+    }
+
+    Timer {
+        id: grace
+
+        interval: 1200
+    }
 
     // metadata arrives field by field; ask once it has settled
     Timer {

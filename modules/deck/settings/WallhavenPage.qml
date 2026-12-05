@@ -16,6 +16,7 @@ Item {
     property bool revealKey: false
     property string keyPromptMsg: ""
     property bool showFavorites: false
+    property bool pendingScrollToResults: false
 
     function submitApiKey(): void {
         const trimmed = keyInput.text.trim();
@@ -37,6 +38,42 @@ Item {
         if (bytes >= 1048576)
             return `${(bytes / 1048576).toFixed(1)} MB`;
         return `${Math.round(bytes / 1024)} KB`;
+    }
+
+    function scrollToResults(): void {
+        let p = root.parent;
+        while (p && !("contentY" in p))
+            p = p.parent;
+        if (!p)
+            return;
+        const pos = resultsSub.mapToItem(root, 0, 0);
+        const maxY = Math.max(0, p.contentHeight - p.height);
+        const targetY = Math.max(0, Math.min(maxY, pos.y - 12));
+        scrollAnim.stop();
+        scrollAnim.target = p;
+        scrollAnim.from = p.contentY;
+        scrollAnim.to = targetY;
+        scrollAnim.start();
+    }
+
+    Connections {
+        target: Wallhaven
+
+        function onResultsChanged(): void {
+            if (root.pendingScrollToResults) {
+                root.pendingScrollToResults = false;
+                Qt.callLater(root.scrollToResults);
+            }
+        }
+    }
+
+    NumberAnimation {
+        id: scrollAnim
+
+        property: "contentY"
+        duration: Tokens.ms(220)
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Tokens.ease
     }
 
     Component.onCompleted: {
@@ -418,14 +455,23 @@ Item {
             }
 
             Repeater {
-                model: ["1d", "3d", "1w", "1M", "3M", "6M", "1y"]
+                model: [
+                    ["1d", "1D"],
+                    ["3d", "3D"],
+                    ["1w", "1W"],
+                    ["1M", "1M"],
+                    ["3M", "3M"],
+                    ["6M", "6M"],
+                    ["1y", "1Y"],
+                    ["all", "ALL TIME"]
+                ]
 
                 Btn {
-                    required property string modelData
-                    text: modelData.toUpperCase()
-                    picked: Wallhaven.topRange === modelData
+                    required property var modelData
+                    text: modelData[1]
+                    picked: Wallhaven.topRange === modelData[0]
                     onClicked: {
-                        Wallhaven.topRange = modelData;
+                        Wallhaven.topRange = modelData[0];
                         Wallhaven.search(qInput.text, 1);
                     }
                 }
@@ -549,43 +595,10 @@ Item {
             }
         }
 
-        // Results Grid
-        Sub {
-            width: parent.width
-            en: root.showFavorites ? "SAVED FAVORITES" : "RESULTS"
-            zh: root.showFavorites ? "已收藏桌布" : "搜尋結果"
-            extra: root.showFavorites
-                ? `${Wallhaven.favorites.length} SAVED · CLICK TO APPLY${Wallhaven.targetScreen ? " (" + Wallhaven.targetScreen + ")" : ""}`
-                : (Wallhaven.loading ? "LOADING..." : `${Wallhaven.results.length} SHOWN · PAGE ${Wallhaven.page}/${Wallhaven.lastPage}${Wallhaven.targetScreen ? " (" + Wallhaven.targetScreen + ")" : ""}`)
-        }
-
-        Row {
-            visible: !root.showFavorites && Wallhaven.results.length > 0 && Wallhaven.lastPage > 1
-            topPadding: 10
-            spacing: 8
-
-            Btn {
-                text: "PREV"
-                icon: "chevron_left"
-                enabled: !Wallhaven.loading && Wallhaven.page > 1
-                onClicked: Wallhaven.prevPage()
-            }
-            Lbl {
-                anchors.verticalCenter: parent.verticalCenter
-                text: `PAGE ${Wallhaven.page} / ${Wallhaven.lastPage}`
-            }
-            Btn {
-                text: "NEXT"
-                icon: "chevron_right"
-                enabled: !Wallhaven.loading && Wallhaven.page < Wallhaven.lastPage
-                onClicked: Wallhaven.nextPage()
-            }
-        }
-
         Flow {
             visible: Quickshell.screens.length > 1
             width: parent.width
-            topPadding: 10
+            bottomPadding: 14
             spacing: 8
 
             Lbl {
@@ -615,6 +628,49 @@ Item {
                 text: "RESET TO DEFAULT"
                 icon: "restart_alt"
                 onClicked: Wallpaper.clearFor(Wallhaven.targetScreen)
+            }
+        }
+
+        // Results Grid
+        Sub {
+            id: resultsSub
+
+            width: parent.width
+            en: root.showFavorites ? "SAVED FAVORITES" : "RESULTS"
+            zh: root.showFavorites ? "已收藏桌布" : "搜尋結果"
+            extra: root.showFavorites
+                ? `${Wallhaven.favorites.length} SAVED · CLICK TO APPLY${Wallhaven.targetScreen ? " (" + Wallhaven.targetScreen + ")" : ""}`
+                : (Wallhaven.loading ? "LOADING..." : `${Wallhaven.results.length} SHOWN · PAGE ${Wallhaven.page}/${Wallhaven.lastPage}${Wallhaven.targetScreen ? " (" + Wallhaven.targetScreen + ")" : ""}`)
+        }
+
+        Row {
+            visible: !root.showFavorites && Wallhaven.results.length > 0 && Wallhaven.lastPage > 1
+            topPadding: 10
+            spacing: 8
+
+            Btn {
+                text: "PREV"
+                icon: "chevron_left"
+                enabled: !Wallhaven.loading && Wallhaven.page > 1
+                onClicked: {
+                    root.pendingScrollToResults = true;
+                    Wallhaven.prevPage();
+                    root.scrollToResults();
+                }
+            }
+            Lbl {
+                anchors.verticalCenter: parent.verticalCenter
+                text: `PAGE ${Wallhaven.page} / ${Wallhaven.lastPage}`
+            }
+            Btn {
+                text: "NEXT"
+                icon: "chevron_right"
+                enabled: !Wallhaven.loading && Wallhaven.page < Wallhaven.lastPage
+                onClicked: {
+                    root.pendingScrollToResults = true;
+                    Wallhaven.nextPage();
+                    root.scrollToResults();
+                }
             }
         }
 
@@ -812,7 +868,11 @@ Item {
                 text: "PREV"
                 icon: "chevron_left"
                 enabled: !Wallhaven.loading && Wallhaven.page > 1
-                onClicked: Wallhaven.prevPage()
+                onClicked: {
+                    root.pendingScrollToResults = true;
+                    Wallhaven.prevPage();
+                    root.scrollToResults();
+                }
             }
             Lbl {
                 anchors.verticalCenter: parent.verticalCenter
@@ -822,7 +882,11 @@ Item {
                 text: "NEXT"
                 icon: "chevron_right"
                 enabled: !Wallhaven.loading && Wallhaven.page < Wallhaven.lastPage
-                onClicked: Wallhaven.nextPage()
+                onClicked: {
+                    root.pendingScrollToResults = true;
+                    Wallhaven.nextPage();
+                    root.scrollToResults();
+                }
             }
         }
     }

@@ -12,7 +12,14 @@ WlSessionLockSurface {
 
     required property var lock
     readonly property bool primary: screen?.name === lock.primary || lock.primary === ""
-    readonly property int clockPx: Math.round(Math.min(320, width * 0.165, height * 0.29))
+    readonly property string lockStyle: Config.lock.style || "lab"
+    readonly property bool isCenter: lockStyle === "center"
+    readonly property bool isMinimal: lockStyle === "minimal"
+    readonly property int clockPx: isMinimal
+        ? Math.round(Math.min(128, width * 0.09, height * 0.16))
+        : isCenter
+            ? Math.round(Math.min(200, width * 0.13, height * 0.21))
+            : Math.round(Math.min(320, width * 0.165, height * 0.29))
     readonly property int deniedPx: Math.round(Math.min(236, width * 0.12, height * 0.20))
 
     color: Tokens.bg
@@ -77,6 +84,7 @@ WlSessionLockSurface {
             visible: opacity > 0
 
             Column {
+                visible: !surface.isCenter && !surface.isMinimal
                 x: 56
                 y: 52
 
@@ -114,7 +122,7 @@ WlSessionLockSurface {
             }
 
             Column {
-                visible: surface.primary
+                visible: surface.primary && !surface.isMinimal
                 anchors.right: parent.right
                 anchors.rightMargin: 56
                 y: 56
@@ -144,12 +152,21 @@ WlSessionLockSurface {
 
             // ── primary: clock, operator card, media ──
             Column {
+                id: primaryClock
+
                 visible: surface.primary
-                x: Math.round(parent.width * 0.058)
-                y: Math.round(parent.height * (parent.height < 820 ? 0.22 : 0.28))
+                x: surface.isCenter ? Math.round((parent.width - width) / 2) : (surface.isMinimal ? 56 : Math.round(parent.width * 0.058))
+                y: surface.isCenter ? Math.round(parent.height * 0.07) : (surface.isMinimal ? 48 : Math.round(parent.height * (parent.height < 820 ? 0.22 : 0.28)))
                 spacing: 0
 
                 Row {
+                    anchors.horizontalCenter: surface.isCenter ? parent.horizontalCenter : undefined
+
+                    Item {
+                        visible: surface.isCenter && Config.lock.showSeconds
+                        width: secGap.width + secBox.width
+                        height: 1
+                    }
                     Roll {
                         value: surface.p2(Config.formatHour(clock.hours))
                         family: Tokens.display
@@ -170,10 +187,14 @@ WlSessionLockSurface {
                         pixelSize: surface.clockPx
                     }
                     Item {
+                        id: secGap
+
                         width: Math.max(12, Math.round(surface.clockPx * 0.075))
                         height: 1
                     }
                     Rectangle {
+                        id: secBox
+
                         visible: Config.lock.showSeconds
                         y: Math.round(surface.clockPx * 0.125)
                         width: secs.width + 20
@@ -193,8 +214,9 @@ WlSessionLockSurface {
                     }
                 }
                 Row {
-                    leftPadding: 14
-                    topPadding: 26
+                    anchors.horizontalCenter: surface.isCenter ? parent.horizontalCenter : undefined
+                    leftPadding: surface.isCenter ? 0 : 14
+                    topPadding: surface.isCenter ? 16 : 26
                     spacing: 14
 
                     Rectangle {
@@ -213,8 +235,9 @@ WlSessionLockSurface {
                     }
                 }
                 Row {
-                    leftPadding: 14
-                    topPadding: 30
+                    anchors.horizontalCenter: surface.isCenter ? parent.horizontalCenter : undefined
+                    leftPadding: surface.isCenter ? 0 : 14
+                    topPadding: surface.isCenter ? 18 : 30
                     spacing: 16
 
                     Tag {
@@ -241,15 +264,22 @@ WlSessionLockSurface {
             OperatorCard {
                 visible: surface.primary
                 lock: surface.lock
-                x: Math.round(parent.width * 0.555)
-                y: Math.round(parent.height * 0.2)
+                x: surface.isCenter || surface.isMinimal
+                    ? Math.round((parent.width - width) / 2)
+                    : Math.round(parent.width * 0.555)
+                y: surface.isCenter
+                    ? Math.round(primaryClock.y + primaryClock.height + 24)
+                    : surface.isMinimal
+                        ? Math.round((parent.height - height) / 2)
+                        : Math.round(parent.height * 0.2)
             }
 
             MediaCard {
                 visible: surface.primary && Players.active !== null
-                x: Math.round(parent.width * 0.064)
+                compact: surface.isCenter || surface.isMinimal
+                x: surface.isCenter || surface.isMinimal ? 56 : Math.round(parent.width * 0.064)
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 112
+                anchors.bottomMargin: surface.isCenter || surface.isMinimal ? 48 : 112
             }
 
             Lbl {
