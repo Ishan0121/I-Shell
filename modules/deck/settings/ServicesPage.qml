@@ -34,6 +34,7 @@ Item {
                 readout: `${Config.calendar.upcomingDays} D`
                 segments: 14
                 value: Math.max(0, Math.min(1, (Config.calendar.upcomingDays - 1) / 29))
+                defaultValue: (7 - 1) / 29
                 onPicked: v => Config.setValue("calendar", "upcomingDays", Math.round(1 + v * 29))
             }
             Level {
@@ -43,6 +44,7 @@ Item {
                 readout: `${Config.calendar.refreshMinutes} M`
                 segments: 11
                 value: Math.max(0, Math.min(1, (Config.calendar.refreshMinutes - 5) / 55))
+                defaultValue: (10 - 5) / 55
                 onPicked: v => Config.setValue("calendar", "refreshMinutes", Math.round((5 + v * 55) / 5) * 5)
             }
             Check {
@@ -61,6 +63,7 @@ Item {
                 readout: `${Config.calendar.reminderMinutes} MIN`
                 segments: 5
                 value: Math.max(0, Math.min(1, (Config.calendar.reminderMinutes - 5) / 25))
+                defaultValue: (10 - 5) / 25
                 onPicked: v => Config.setValue("calendar", "reminderMinutes", Math.round((5 + v * 25) / 5) * 5)
             }
 
@@ -395,6 +398,7 @@ Item {
                 readout: `${(Config.resources.interval / 1000).toFixed(1)} S`
                 segments: 18
                 value: Math.max(0, Math.min(1, (Config.resources.interval - 500) / 4500))
+                defaultValue: (2000 - 500) / 4500
                 onPicked: v => Config.setValue("resources", "interval", Math.round((500 + v * 4500) / 250) * 250)
             }
         }

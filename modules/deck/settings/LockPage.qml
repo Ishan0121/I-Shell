@@ -43,6 +43,7 @@ Item {
                 readout: `${Math.round(Config.lock.lockTimeout / 60)} MIN`
                 segments: 19
                 value: Math.max(0, Math.min(1, (Config.lock.lockTimeout - 60) / 1740))
+                defaultValue: (300 - 60) / 1740
                 onPicked: v => Config.setValue("lock", "lockTimeout", Math.round((60 + v * 1740) / 60) * 60)
             }
 
@@ -53,6 +54,7 @@ Item {
                 readout: Config.lock.dpmsTimeout > 0 ? `${Math.round(Config.lock.dpmsTimeout / 60)} MIN` : "OFF"
                 segments: 15
                 value: Math.max(0, Math.min(1, Config.lock.dpmsTimeout / 900))
+                defaultValue: 180 / 900
                 onPicked: v => Config.setValue("lock", "dpmsTimeout", Math.round((v * 900) / 60) * 60)
             }
 
@@ -63,6 +65,7 @@ Item {
                 readout: Config.lock.suspendTimeout > 0 ? `${Math.round(Config.lock.suspendTimeout / 60)} MIN` : "OFF"
                 segments: 12
                 value: Math.max(0, Math.min(1, Config.lock.suspendTimeout / 3600))
+                defaultValue: 900 / 3600
                 onPicked: v => Config.setValue("lock", "suspendTimeout", Math.round((v * 3600) / 300) * 300)
             }
 

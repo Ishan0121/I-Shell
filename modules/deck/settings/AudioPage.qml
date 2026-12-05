@@ -167,6 +167,7 @@ Item {
                     readout: `${Config.audio.step}%`
                     segments: 14
                     value: Math.max(0, Math.min(1, (Config.audio.step - 1) / 14))
+                    defaultValue: (5 - 1) / 14
                     onPicked: v => Config.setValue("audio", "step", Math.round(1 + v * 14))
                 }
             }

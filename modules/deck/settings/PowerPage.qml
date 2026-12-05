@@ -63,6 +63,7 @@ Item {
                 readout: `${Config.idle.joystickHold} S`
                 segments: 15
                 value: Math.max(0, Math.min(1, (Config.idle.joystickHold - 10) / 290))
+                defaultValue: (60 - 10) / 290
                 onPicked: v => Config.setValue("idle", "joystickHold", Math.round((10 + v * 290) / 10) * 10)
             }
 

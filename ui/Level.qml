@@ -13,6 +13,8 @@ Item {
     property bool muted: false
     property string readout: ""   // replaces the percentage
     property real wheelStep: 0.05
+    property real defaultValue: -1
+    readonly property bool canReset: defaultValue >= 0 && Math.abs(value - defaultValue) > 0.005
     signal picked(real v)
 
     implicitHeight: 64
@@ -20,7 +22,7 @@ Item {
     Row {
         x: 16
         y: 12
-        width: Math.max(0, level.width - 32 - valRoll.width - 12)
+        width: Math.max(0, level.width - 32 - rightRow.width - 12)
         spacing: 10
 
         Lbl {
@@ -34,17 +36,47 @@ Item {
             text: level.zh
         }
     }
-    Roll {
-        id: valRoll
+    Row {
+        id: rightRow
 
         anchors.right: parent.right
         anchors.rightMargin: 16
         y: 6
-        value: level.muted ? "MUTE" : level.readout || String(Math.round(level.value * 100)).padStart(3, "0")
-        family: Tokens.display
-        weight: Tokens.heavy
-        pixelSize: 22
-        color: level.muted ? Tokens.mute : Tokens.fg
+        spacing: 8
+
+        Rectangle {
+            visible: level.canReset
+            anchors.verticalCenter: parent.verticalCenter
+            width: 20
+            height: 20
+            color: rstHov.hovered ? Tokens.alpha(Tokens.accent, 0.16) : "transparent"
+            border.width: 1
+            border.color: rstHov.hovered ? Tokens.accent : Tokens.line2
+
+            Icon {
+                anchors.centerIn: parent
+                text: "restart_alt"
+                font.pixelSize: 13
+                color: rstHov.hovered ? Tokens.accent : Tokens.mute
+            }
+            HoverHandler { id: rstHov }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: level.picked(level.defaultValue)
+            }
+        }
+
+        Roll {
+            id: valRoll
+
+            anchors.verticalCenter: parent.verticalCenter
+            value: level.muted ? "MUTE" : level.readout || String(Math.round(level.value * 100)).padStart(3, "0")
+            family: Tokens.display
+            weight: Tokens.heavy
+            pixelSize: 22
+            color: level.muted ? Tokens.mute : Tokens.fg
+        }
     }
     Row {
         id: segs

@@ -77,6 +77,7 @@ Item {
                 readout: `${(Config.osd.hideDelay / 1000).toFixed(1)} S`
                 segments: 16
                 value: Math.max(0, Math.min(1, (Config.osd.hideDelay - 800) / 4200))
+                defaultValue: (2000 - 800) / 4200
                 onPicked: v => Config.setValue("osd", "hideDelay", Math.round(800 + v * 4200))
             }
 
@@ -249,6 +250,7 @@ Item {
                 readout: Config.hud.autoHideSeconds > 0 ? `${Config.hud.autoHideSeconds} S` : "STAY"
                 segments: 10
                 value: Math.max(0, Math.min(1, Config.hud.autoHideSeconds / 10))
+                defaultValue: 0
                 onPicked: v => Config.setValue("hud", "autoHideSeconds", Math.round(v * 10))
             }
 
@@ -259,6 +261,7 @@ Item {
                 readout: `${Math.round(Config.hud.opacity * 100)}%`
                 segments: 20
                 value: Math.max(0, Math.min(1, Config.hud.opacity))
+                defaultValue: 0.72
                 onPicked: v => Config.setValue("hud", "opacity", Math.round(v * 20) / 20)
             }
 

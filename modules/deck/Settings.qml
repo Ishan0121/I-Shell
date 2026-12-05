@@ -14,10 +14,46 @@ Item {
     property string searchQuery: ""
     property int searchSel: 0
     property string pendingSub: ""
+    property bool confirmReset: false
     signal closeRequested()
     signal focusNavRequested()
 
     onSearchQueryChanged: searchSel = 0
+
+    Timer {
+        id: resetConfirmTimer
+
+        interval: 3000
+        onTriggered: root.confirmReset = false
+    }
+
+    function triggerPageReset(): void {
+        const pageId = root.sections[root.sel][0];
+        if (!confirmReset) {
+            confirmReset = true;
+            resetConfirmTimer.restart();
+            return;
+        }
+        confirmReset = false;
+        resetConfirmTimer.stop();
+        if (pageId === "wallhaven") {
+            Wallhaven.catGeneral = true;
+            Wallhaven.catAnime = true;
+            Wallhaven.catPeople = true;
+            Wallhaven.purSfw = true;
+            Wallhaven.purSketchy = false;
+            Wallhaven.purNsfw = false;
+            Wallhaven.sorting = "toplist";
+            Wallhaven.order = "desc";
+            Wallhaven.topRange = "1M";
+            Wallhaven.atleast = "1920x1080";
+            Wallhaven.ratios = "";
+            Wallhaven.colors = "";
+            Wallhaven.search(Wallhaven.query, 1);
+        } else {
+            Config.resetPage(pageId);
+        }
+    }
 
     readonly property var searchIndex: [
         { label: "Night Light & Temperature", section: "display", sub: "OUTPUT CONTROL", kw: "night light blue filter warmth" },
@@ -174,6 +210,7 @@ Item {
     opacity: k
     visible: k > 0
     onSelChanged: {
+        confirmReset = false;
         secTitle.play();
         if (root.searchQuery.trim() === "" && navSectionsRep.count > sel) {
             const item = navSectionsRep.itemAt(sel);
@@ -530,12 +567,24 @@ Item {
                     font.pixelSize: 13
                 }
             }
-            Btn {
+            Row {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: "ESC · CLOSE"
-                icon: "close"
-                onClicked: root.closeRequested()
+                spacing: 8
+
+                Btn {
+                    visible: Config.canResetPage(root.sections[root.sel][0]) || root.sections[root.sel][0] === "wallhaven"
+                    text: root.confirmReset ? "CONFIRM RESET?" : "RESET PAGE"
+                    icon: "restart_alt"
+                    fg: root.confirmReset ? Tokens.warn : Tokens.fg2
+                    line: root.confirmReset ? Tokens.warn : Tokens.line2
+                    onClicked: root.triggerPageReset()
+                }
+                Btn {
+                    text: "ESC · CLOSE"
+                    icon: "close"
+                    onClicked: root.closeRequested()
+                }
             }
             Rectangle {
                 anchors.bottom: parent.bottom

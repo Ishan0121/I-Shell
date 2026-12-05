@@ -711,6 +711,7 @@ Item {
                 readout: Config.animSpeed.toFixed(1)
                 segments: 20
                 value: Config.animSpeed / 2
+                defaultValue: 0.4
                 onPicked: v => Config.setValue("animation", "scale", Math.round(v * 20) / 10)
             }
         }
@@ -933,6 +934,8 @@ Item {
             width: parent.width
             en: "DESKTOP WIDGETS"
             zh: "桌面元件"
+            resettable: true
+            onReset: Config.resetSection("desktop")
         }
 
         Column {

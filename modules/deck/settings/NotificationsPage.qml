@@ -150,6 +150,7 @@ Item {
                 readout: `${Math.round(Config.sounds.volume * 100)}%`
                 segments: 20
                 value: Config.sounds.volume
+                defaultValue: 0.50
                 onPicked: v => Config.setValue("sounds", "volume", Math.round(v * 20) / 20)
             }
 
@@ -160,6 +161,7 @@ Item {
                 readout: `${Math.round(Config.sounds.notificationVolume * 100)}%`
                 segments: 20
                 value: Config.sounds.notificationVolume
+                defaultValue: 0.70
                 onPicked: v => Config.setValue("sounds", "notificationVolume", Math.round(v * 20) / 20)
             }
 
@@ -170,6 +172,7 @@ Item {
                 readout: `${Math.round(Config.sounds.volumeFeedbackVolume * 100)}%`
                 segments: 20
                 value: Config.sounds.volumeFeedbackVolume
+                defaultValue: 0.55
                 onPicked: v => Config.setValue("sounds", "volumeFeedbackVolume", Math.round(v * 20) / 20)
             }
 
@@ -247,6 +250,7 @@ Item {
                 readout: `${Config.notifications.width} PX`
                 segments: 18
                 value: Math.max(0, Math.min(1, (Config.notifications.width - 300) / 180))
+                defaultValue: (380 - 300) / 180
                 onPicked: v => Config.setValue("notifications", "width", Math.round((300 + v * 180) / 10) * 10)
             }
             Level {
@@ -256,6 +260,7 @@ Item {
                 readout: `${Config.notifications.maxHistory}`
                 segments: 18
                 value: Math.max(0, Math.min(1, (Config.notifications.maxHistory - 50) / 450))
+                defaultValue: (200 - 50) / 450
                 onPicked: v => Config.setValue("notifications", "maxHistory", Math.round((50 + v * 450) / 25) * 25)
             }
 

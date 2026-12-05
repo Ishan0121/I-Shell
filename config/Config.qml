@@ -200,6 +200,126 @@ Singleton {
         file.writeAdapter();
     }
 
+    readonly property var sectionDefaults: ({
+        appearance: {
+            style: "lab", opacity: 1, mode: "ink", accent: "lime", type: "geometric",
+            glyph: true, zh: false, use12Hour: false, wallpaperMode: "drawn",
+            wallpaperDir: "", wallpaperImage: "", autoWallpaperAccent: false,
+            syncWmBorders: false, windows: true, overviewStyle: "rail",
+            clockStyle: "editorial", startupStyle: "doors"
+        },
+        animation: { scale: 0.8 },
+        border: { thickness: 10, rounding: 25 },
+        bar: {
+            width: 44, pinThreshold: 20, autoHide: true, trayCompact: true,
+            showResources: true, showClock: true, showWorkspaces: true, showTray: true,
+            railStatus: ["network", "bluetooth", "audio", "display", "notify", "agenda", "player", "battery"],
+            railButtons: ["launch", "deck", "dash", "clip", "shot", "send"],
+            position: "left",
+            entries: ["kgrid", "spacer", "tray", "status", "clock", "power"]
+        },
+        popouts: { showOnHover: true, width: 340, listHeight: 320 },
+        osd: {
+            enabled: true, size: "normal", displayTarget: "active", hideDelay: 2000,
+            position: "bottom-center", overlayLayer: true, volume: true,
+            brightness: true, mic: true, lockKeys: true
+        },
+        sounds: {
+            enabled: true, volume: 0.50, muteInDnd: true, notifications: true,
+            notificationVolume: 0.7, volumeFeedback: true, volumeFeedbackVolume: 0.55,
+            actions: true
+        },
+        kgrid: { osd: true, hideDelay: 250 },
+        notifications: {
+            lowTimeout: 3500, timeout: 5000, criticalTimeout: 0,
+            respectExpireTimeout: false, overlayLayer: true, allMonitors: false,
+            displayTarget: "active", showProgress: true, maxHistory: 200,
+            width: 380, position: "top-right"
+        },
+        audio: { volumeOverdrive: false, step: 5 },
+        nightLight: {
+            enabled: false, temp: 4000, auto: false, autoMode: "sun",
+            startTime: "20:00", endTime: "06:30", gradual: true, transitionMinutes: 30
+        },
+        idle: { inhibitWhenAudio: true, joystickHold: 60 },
+        launcher: {
+            actionPrefix: ">", calcPrefix: "=", clipPrefix: ";", emojiPrefix: ":",
+            windowPrefix: "@", webPrefix: "?", shellPrefix: "$",
+            fuzzy: true, showDangerous: false
+        },
+        screenshot: { directory: "Pictures/Screenshots" },
+        resources: { interval: 2000 },
+        player: { lyrics: true },
+        lock: {
+            pam: "login", pamDir: "", autoLock: true, dpmsTimeout: 180,
+            lockTimeout: 300, suspendTimeout: 900, lockBeforeSuspend: true,
+            showSeconds: true, style: "lab"
+        },
+        brightness: { external: true, step: 5 },
+        desktop: { weather: true, mediaPlayer: true, systemStats: true, audioVisualizer: true },
+        transfer: { provider: "localsend", deviceName: "", downloadDir: "~/Downloads", port: 53317 },
+        hud: {
+            enabled: true, style: "minimal", hideOnEmptyDesktop: true, fadeOnHover: true,
+            autoHideSeconds: 0, position: "top-right", opacity: 0.72,
+            items: ["time", "battery", "cpu", "temp", "mem", "net", "vol", "ws"]
+        },
+        edgeRuler: { enabled: false, side: "right", showBattery: true, showTime: true, binaryClock: false },
+        notch: { enabled: false, showTime: true, showBattery: true, binaryClock: false },
+        hairline: { enabled: false, edge: "top", source: "battery" }
+    })
+
+    readonly property var pageSections: ({
+        appearance: ["appearance", "animation", "border", "desktop"],
+        display: ["nightLight", "brightness"],
+        audio: ["audio", "sounds"],
+        notifications: ["notifications"],
+        bar: ["bar"],
+        hud: ["hud", "osd", "edgeRuler", "notch", "hairline"],
+        power: ["idle"],
+        lock: ["lock"],
+        services: ["resources", "player"],
+        system: ["launcher", "kgrid", "screenshot", "transfer"]
+    })
+
+    function canResetPage(pageId: string): bool {
+        return Boolean(pageSections[pageId]);
+    }
+
+    function _applyDefaults(section: string, keys: var): void {
+        const defs = sectionDefaults[section];
+        const target = adapter[section];
+        if (!defs || !target)
+            return;
+        const list = keys ?? Object.keys(defs);
+        for (const k of list) {
+            if (k in defs)
+                target[k] = Array.isArray(defs[k]) ? defs[k].slice() : defs[k];
+        }
+    }
+
+    function resetSection(section: string): void {
+        _applyDefaults(section, null);
+        file.writeAdapter();
+    }
+
+    function resetKeys(section: string, keys: list<string>): void {
+        _applyDefaults(section, keys);
+        file.writeAdapter();
+    }
+
+    function resetPage(pageId: string): void {
+        const secs = pageSections[pageId];
+        if (!secs)
+            return;
+        for (const s of secs)
+            _applyDefaults(s, null);
+        if (pageId === "bar") {
+            _applyDefaults("appearance", ["use12Hour"]);
+            _applyDefaults("launcher", ["fuzzy"]);
+        }
+        file.writeAdapter();
+    }
+
     FileView {
         id: file
 

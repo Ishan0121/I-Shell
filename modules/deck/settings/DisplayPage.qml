@@ -279,6 +279,7 @@ Item {
                 readout: `${NightLight.temp}K`
                 segments: 16
                 value: (NightLight.temp - 2500) / 4000
+                defaultValue: (4000 - 2500) / 4000
                 onPicked: v => NightLight.setTemp(Math.round(2500 + v * 4000))
             }
             Check {
@@ -434,6 +435,7 @@ Item {
                 readout: `${Config.nightLight.transitionMinutes} MIN`
                 segments: 11
                 value: Math.max(0, Math.min(1, (Config.nightLight.transitionMinutes - 5) / 55))
+                defaultValue: (30 - 5) / 55
                 onPicked: v => Config.setValue("nightLight", "transitionMinutes", Math.round(5 + v * 55))
             }
             Check {
@@ -451,6 +453,7 @@ Item {
                 readout: `${Config.brightness.step}%`
                 segments: 14
                 value: Math.max(0, Math.min(1, (Config.brightness.step - 1) / 14))
+                defaultValue: (5 - 1) / 14
                 onPicked: v => Config.setValue("brightness", "step", Math.round(1 + v * 14))
             }
             Item {
